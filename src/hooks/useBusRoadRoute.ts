@@ -30,7 +30,8 @@ export interface ComputedBusRoute {
 }
 
 const routeCache: Partial<Record<string, ComputedBusRoute>> = {};
-const failedCache: Partial<Record<string, boolean>> = {};
+const googleFailedCache: Partial<Record<string, boolean>> = {};
+const osrmFailedCache: Partial<Record<string, boolean>> = {};
 const inFlightRequests: Partial<Record<string, Promise<ComputedBusRoute | null>>> = {};
 
 function haversineMeters(a: LatLngPoint, b: LatLngPoint): number {
@@ -112,11 +113,109 @@ function isQuotaError(err: unknown): boolean {
   );
 }
 
+interface OsrmApiResponse {
+  code?: string;
+  routes?: Array<{
+    duration?: number;
+    geometry?: {
+      coordinates?: Array<[number, number]>;
+    };
+    legs?: Array<{
+      duration?: number;
+      steps?: Array<{
+        geometry?: {
+          coordinates?: Array<[number, number]>;
+        };
+      }>;
+    }>;
+  }>;
+}
+
+async function fetchOsrmRoadRoute(
+  routeKey: string,
+  coords: LatLngPoint[],
+): Promise<ComputedBusRoute | null> {
+  if (osrmFailedCache[routeKey] || coords.length < 2) return null;
+
+  try {
+    const coordStr = coords.map((pt) => `${pt.lng},${pt.lat}`).join(';');
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=true`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      osrmFailedCache[routeKey] = true;
+      return null;
+    }
+
+    const data = (await res.json()) as OsrmApiResponse;
+    const primary = data.routes?.[0];
+    if (data.code !== 'Ok' || !primary || !primary.legs || primary.legs.length === 0) {
+      osrmFailedCache[routeKey] = true;
+      return null;
+    }
+
+    const mappedLegs: ComputedRouteLeg[] = primary.legs.map((leg, idx) => {
+      const legPoints: LatLngPoint[] = [];
+      for (const step of leg.steps ?? []) {
+        for (const pair of step.geometry?.coordinates ?? []) {
+          const pt = { lat: pair[1], lng: pair[0] };
+          const prev = legPoints[legPoints.length - 1];
+          if (!prev || Math.abs(prev.lat - pt.lat) > 1e-6 || Math.abs(prev.lng - pt.lng) > 1e-6) {
+            legPoints.push(pt);
+          }
+        }
+      }
+
+      const rawPath =
+        legPoints.length >= 2
+          ? legPoints
+          : [coords[idx], coords[Math.min(idx + 1, coords.length - 1)]];
+
+      const { cumDistancesMeters, totalDistanceMeters } = buildCumulativeDistances(rawPath);
+      const durationMs = Math.max(15_000, Math.round((leg.duration ?? 60) * 1000));
+
+      return {
+        path: rawPath,
+        cumDistancesMeters,
+        totalDistanceMeters,
+        durationMillis: durationMs,
+        staticDurationMillis: durationMs,
+        speedSegments: [{ path: rawPath, speed: 'NORMAL' }],
+      };
+    });
+
+    const fullCoords = primary.geometry?.coordinates;
+    const fullPath: LatLngPoint[] =
+      fullCoords && fullCoords.length >= 2
+        ? fullCoords.map(([lng, lat]) => ({ lat, lng }))
+        : mappedLegs.flatMap((leg) => leg.path);
+
+    const totalDurationMillis = mappedLegs.reduce((acc, l) => acc + l.durationMillis, 0);
+
+    const computed: ComputedBusRoute = {
+      routeKey,
+      fullPath,
+      legs: mappedLegs,
+      totalDurationMillis,
+      totalStaticDurationMillis: totalDurationMillis,
+      liveTrafficDelayMinutes: 0,
+      hasTrafficSlowdown: false,
+      isLiveGoogleTraffic: false,
+    };
+
+    routeCache[routeKey] = computed;
+    return computed;
+  } catch {
+    osrmFailedCache[routeKey] = true;
+    return null;
+  }
+}
+
 export function useBusRoadRoute(
   lineNumber: string,
   dirIdx: 0 | 1,
   direction: BusDirection,
 ): { roadRoute: ComputedBusRoute; isLoadingRoadRoute: boolean } {
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
   const routesLib = useMapsLibrary('routes');
   const routeKey = `${lineNumber}-${dirIdx}`;
   const directionRef = useRef(direction);
@@ -127,7 +226,6 @@ export function useBusRoadRoute(
   });
   const [isLoadingRoadRoute, setIsLoadingRoadRoute] = useState(false);
 
-  // Immediately show cached route or fallback when routeKey changes
   useEffect(() => {
     if (routeCache[routeKey]) {
       setRoadRoute(routeCache[routeKey]);
@@ -137,7 +235,16 @@ export function useBusRoadRoute(
   }, [routeKey]);
 
   useEffect(() => {
-    if (!routesLib || routeCache[routeKey] || failedCache[routeKey]) {
+    if (routeCache[routeKey]) {
+      return;
+    }
+
+    const useGoogle = Boolean(apiKey) && Boolean(routesLib) && !googleFailedCache[routeKey];
+    if (!useGoogle && osrmFailedCache[routeKey]) {
+      return;
+    }
+    // Wait briefly if API key exists and routesLib hasn't loaded yet, unless failed
+    if (apiKey && !routesLib && !googleFailedCache[routeKey]) {
       return;
     }
 
@@ -153,6 +260,15 @@ export function useBusRoadRoute(
       if (stops.length < 2) return null;
 
       const coords = stops.map((s) => getStopCoordinate(s.name));
+
+      if (!useGoogle) {
+        const osrmPromise = fetchOsrmRoadRoute(routeKey, coords).finally(() => {
+          delete inFlightRequests[routeKey];
+        });
+        inFlightRequests[routeKey] = osrmPromise;
+        return osrmPromise;
+      }
+
       const request: google.maps.routes.ComputeRoutesRequest = {
         origin: coords[0],
         destination: coords[coords.length - 1],
@@ -175,12 +291,12 @@ export function useBusRoadRoute(
         internalUsageAttributionIds: ['gmp_mcp_codeassist_v1_aistudio'],
       };
 
-      const promise = routesLib.Route.computeRoutes(request)
-        .then(({ routes }) => {
+      const promise = routesLib!.Route.computeRoutes(request)
+        .then(async ({ routes }) => {
           const primary = routes?.[0];
           if (!primary || !primary.legs || primary.legs.length === 0) {
-            failedCache[routeKey] = true;
-            return null;
+            googleFailedCache[routeKey] = true;
+            return fetchOsrmRoadRoute(routeKey, coords);
           }
 
           const mappedLegs: ComputedRouteLeg[] = primary.legs.map((leg, idx) => {
@@ -246,12 +362,12 @@ export function useBusRoadRoute(
           routeCache[routeKey] = computed;
           return computed;
         })
-        .catch((err) => {
-          failedCache[routeKey] = true;
+        .catch(async (err) => {
+          googleFailedCache[routeKey] = true;
           if (isQuotaError(err)) {
             window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
           }
-          return null;
+          return fetchOsrmRoadRoute(routeKey, coords);
         })
         .finally(() => {
           delete inFlightRequests[routeKey];
@@ -272,7 +388,7 @@ export function useBusRoadRoute(
     return () => {
       cancelled = true;
     };
-  }, [routesLib, routeKey]);
+  }, [apiKey, routesLib, routeKey]);
 
   return { roadRoute, isLoadingRoadRoute };
 }

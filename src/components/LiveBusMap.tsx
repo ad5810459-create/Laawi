@@ -24,6 +24,7 @@ import {
 } from '../data/busLines';
 import { ComputedBusRoute } from '../hooks/useBusRoadRoute';
 import { getStrings } from '../i18n/translations';
+import { LeafletBusMap } from './LeafletBusMap';
 
 interface LiveBusMapProps {
   line: BusLine;
@@ -273,21 +274,23 @@ function StopMarkerItem({
   );
 }
 
-function MapStatusOverlay({ useAdlam }: { useAdlam: boolean }) {
+function MapStatusOverlay({
+  useAdlam,
+  onFallback,
+}: {
+  useAdlam: boolean;
+  onFallback: () => void;
+}) {
   const status = useApiLoadingStatus();
   const t = getStrings(useAdlam);
 
-  if (status === APILoadingStatus.LOADED) return null;
+  useEffect(() => {
+    if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
+      onFallback();
+    }
+  }, [status, onFallback]);
 
-  if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
-    return (
-      <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#090e15]/90 p-6 text-center">
-        <p dir={useAdlam ? 'rtl' : 'ltr'} className={`text-sm text-amber-200 ${useAdlam ? 'adlam-text' : ''}`}>
-          {t.mapUnavailableText}
-        </p>
-      </div>
-    );
-  }
+  if (status === APILoadingStatus.LOADED) return null;
 
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#090e15]/75 p-4 text-center">
@@ -315,6 +318,7 @@ export function LiveBusMap({
   const [followBus, setFollowBus] = useState(true);
   const [fitTrigger, setFitTrigger] = useState(0);
   const [openStopIndex, setOpenStopIndex] = useState<number | null>(null);
+  const [useLeafletFallback, setUseLeafletFallback] = useState(false);
 
   const defaultCenter = useMemo(
     () => getStopCoordinate(direction.stops[departureStopIdx]?.name ?? direction.origin),
@@ -326,6 +330,12 @@ export function LiveBusMap({
   useEffect(() => {
     setOpenStopIndex(null);
   }, [routeKey]);
+
+  useEffect(() => {
+    const handleQuota = () => setUseLeafletFallback(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
+  }, []);
 
   const {
     isNightClosure,
@@ -409,15 +419,25 @@ export function LiveBusMap({
 
       {/* Map Container (Explicit Height Required) */}
       <div className="relative h-[360px] sm:h-[420px] lg:h-[460px] w-full flex-1 bg-[#090e15]">
-        {!apiKey ? (
-          <div className="flex h-full w-full items-center justify-center p-6 text-center">
-            <p dir={useAdlam ? 'rtl' : 'ltr'} className={`text-sm text-slate-300 ${useAdlam ? 'adlam-text' : ''}`}>
-              {t.mapUnavailableText}
-            </p>
-          </div>
+        {!apiKey || useLeafletFallback ? (
+          <LeafletBusMap
+            line={line}
+            direction={direction}
+            schedule={schedule}
+            roadRoute={roadRoute}
+            departureStopIdx={departureStopIdx}
+            destinationStopIdx={destinationStopIdx}
+            delayMinutes={delayMinutes}
+            useAdlam={useAdlam}
+            followBus={followBus}
+            fitTrigger={fitTrigger}
+          />
         ) : (
           <>
-            <MapStatusOverlay useAdlam={useAdlam} />
+            <MapStatusOverlay
+              useAdlam={useAdlam}
+              onFallback={() => setUseLeafletFallback(true)}
+            />
             <GoogleMap
               mapId="DEMO_MAP_ID"
               defaultCenter={defaultCenter}
