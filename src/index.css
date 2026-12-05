@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-app: #080c12;
+    --bg-card: #101620;
+    --bg-elevated: #17202e;
+    --line-color: #38bdf8;
+    --line-glow: rgba(56, 189, 248, 0.22);
+    font-family: 'DM Sans', 'Noto Sans Adlam', system-ui, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Adlam', system-ui, sans-serif;
+  }
+}
+
+/* Strict LTR isolation for Adlam numerals so digits always render in proper order */
+.adlam-num {
+  font-family: 'Noto Sans Adlam', 'JetBrains Mono', monospace;
+  unicode-bidi: isolate;
+  direction: ltr;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.adlam-text {
+  font-family: 'Noto Sans Adlam', 'DM Sans', sans-serif;
+}
+
+.tabular-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

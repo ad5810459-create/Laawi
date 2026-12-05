@@ -1,0 +1,6 @@
+{
+  "name": "Bus 𞥓𞥒𞥒 — Suivi Temps Réel Adlam",
+  "description": "Suivi en temps réel de la ligne de bus RATP 322 (Montreuil – Bobigny) avec affichage des horaires et numéros en écriture Adlam et Latine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
