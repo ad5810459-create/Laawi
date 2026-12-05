@@ -23,6 +23,7 @@ import {
   ScheduleSnapshot,
 } from '../data/busLines';
 import { getStrings } from '../i18n/translations';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type ManualBusCondition = 'auto' | 'red_light' | 'traffic_jam' | 'roadworks';
 
@@ -152,15 +153,18 @@ export function LiveNextBusHero({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleScript}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/15 bg-[#17202e] px-3.5 py-1.5 text-xs font-bold text-slate-100 transition-colors hover:border-sky-400/50 hover:bg-[#1e2a3c] cursor-pointer whitespace-nowrap shrink-0"
-          aria-label={t.scriptToggleAria}
-        >
-          <Languages className="h-4 w-4 text-sky-400 shrink-0" />
-          <span className={useAdlam ? 'adlam-num' : ''}>{t.scriptToggleLabel}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <PWAInstallButton useAdlam={useAdlam} />
+          <button
+            type="button"
+            onClick={onToggleScript}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/15 bg-[#17202e] px-3.5 py-1.5 text-xs font-bold text-slate-100 transition-colors hover:border-sky-400/50 hover:bg-[#1e2a3c] cursor-pointer whitespace-nowrap shrink-0"
+            aria-label={t.scriptToggleAria}
+          >
+            <Languages className="h-4 w-4 text-sky-400 shrink-0" />
+            <span className={useAdlam ? 'adlam-num' : ''}>{t.scriptToggleLabel}</span>
+          </button>
+        </div>
       </div>
 
       {/* Route Identity Row */}

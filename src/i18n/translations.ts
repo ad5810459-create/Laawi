@@ -94,6 +94,15 @@ export interface AppStrings {
   btnRoadworks: string;
   speedUnit: string;
   stoppedNotice: string;
+  installAppButton: string;
+  addToHomeScreenButton: string;
+  iosInstallTitle: string;
+  iosInstallStep1: string;
+  iosInstallStep2: string;
+  iosInstallStep3: string;
+  iosInstallSafariTip: string;
+  closeButton: string;
+  offlineBadgeText: string;
 }
 
 export const FRENCH_STRINGS: AppStrings = {
@@ -196,6 +205,16 @@ export const FRENCH_STRINGS: AppStrings = {
   btnRoadworks: 'Travaux',
   speedUnit: 'km/h',
   stoppedNotice: 'Position maintenue sur la carte · Temps recalculé en direct',
+  installAppButton: "Installer l'app",
+  addToHomeScreenButton: "Écran d'accueil",
+  iosInstallTitle: "Ajouter sur l'écran d'accueil",
+  iosInstallStep1: '1. Ouvrez ce lien directement dans Safari (ou Chrome sur Android).',
+  iosInstallStep2: '2. Touchez le bouton Partager (carré avec flèche vers le haut) en bas de Safari.',
+  iosInstallStep3: "3. Faites défiler et touchez « Sur l'écran d'accueil », puis « Ajouter ».",
+  iosInstallSafariTip:
+    "Astuce : si vous voyez encore la barre AI Studio, ouvrez d'abord l'app en plein écran via le lien Partager (Share).",
+  closeButton: 'Fermer',
+  offlineBadgeText: 'Mode hors ligne — Horaires en cache affichés',
 };
 
 export const ADLAM_STRINGS: AppStrings = {
@@ -297,6 +316,16 @@ export const ADLAM_STRINGS: AppStrings = {
   btnRoadworks: '𞤘𞤮𞤤𞥆𞤫',
   speedUnit: '𞤳𞤥/𞤲𞤶.',
   stoppedNotice: '𞤐𞤮𞤳𞥆𞤵 𞤮𞤲 𞤣𞤢𞤪𞤭𞥅 𞤫 𞤳𞤢𞤪𞤼𞤢𞤤 · 𞤏𞤢𞤳𞤼𞤵 𞤸𞤭𞤧𞤢𞥄𞤥𞤢 𞤳𞤢𞤧𞤭𞤲',
+  installAppButton: '𞤂𞤮𞥅𞤼𞤵 𞤲𞤺𞤢𞤤',
+  addToHomeScreenButton: '𞤄𞤫𞤴𞤣𞤵 𞤸𞤮𞥅𞤪𞤫',
+  iosInstallTitle: '𞤄𞤫𞤴𞤣𞤵𞤺𞤮𞤤 𞤲𞤺𞤢𞤤 𞤫 𞤸𞤮𞥅𞤪𞤫 𞤲𞤣𞤫',
+  iosInstallStep1: '𞥑. 𞤓𞤣𞥆𞤭𞤼𞤵 𞤲𞤺𞤢𞤤 𞤫 Safari (𞤱𞤢𞤤𞥆𞤢 Chrome 𞤫 Android).',
+  iosInstallStep2: '𞥒. 𞤍𞤮𞤩𞥆𞤵 𞤧𞤫𞤲𞤣𞤵𞤺𞤮𞤤 (Partager) 𞤫 𞤤𞤫𞤧 Safari.',
+  iosInstallStep3: '𞥓. 𞤅𞤵𞤩𞤮 « Sur l’écran d’accueil », 𞤳𞤢𞤣𞤭 𞤯𞤮𞤩𞤩𞤢 « Ajouter ».',
+  iosInstallSafariTip:
+    '𞤅𞤮 𞤲𞤺𞤢𞤤 𞤱𞤮𞤲𞤭 𞤫 𞤲𞤣𞤫𞤪 AI Studio, 𞤵𞤣𞥆𞤭𞤼𞤵 𞤳𞤮 𞤫 Safari 𞤲𞤺𞤢𞤥 𞤩𞤫𞤴𞤣𞤵𞤺𞤮𞤤.',
+  closeButton: '𞤓𞤣𞥆𞤵',
+  offlineBadgeText: '𞤀𞤤𞤢𞥄 𞤲𞤮𞤺𞤮𞤤 — 𞤘𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫 𞤭𞤲𞤢 𞤸𞤮𞤤𞥆𞤭',
 };
 
 export function getStrings(useAdlam: boolean): AppStrings {

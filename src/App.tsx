@@ -4,6 +4,7 @@ import { HomeView } from './components/HomeView';
 import { LiveBusMap } from './components/LiveBusMap';
 import { LiveNextBusHero, ManualBusCondition } from './components/LiveNextBusHero';
 import { MetricsDashboard } from './components/MetricsDashboard';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { RouteHeader } from './components/RouteHeader';
 import { StopsTimeline } from './components/StopsTimeline';
 import {
@@ -582,6 +583,7 @@ export default function App() {
           onQuickTrip={handleQuickTrip}
           onSelectTransferLeg={handleSelectTransferLeg}
         />
+        <OfflineIndicator useAdlam={useAdlam} />
       </>
     );
   }
@@ -637,6 +639,7 @@ export default function App() {
       ) : (
         workspace
       )}
+      <OfflineIndicator useAdlam={useAdlam} />
     </div>
   );
 }
