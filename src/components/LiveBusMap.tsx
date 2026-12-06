@@ -338,6 +338,8 @@ export function LiveBusMap({
   }, []);
 
   const {
+    dataSourceMode,
+    liveVehiclePresent,
     isNightClosure,
     nextTerminusDeparture,
     liveBusPosition,
@@ -352,16 +354,18 @@ export function LiveBusMap({
     liveBusStatus === 'traffic_jam' ||
     liveBusStatus === 'roadworks';
 
+  const hasBusOnMap = !isNightClosure && liveVehiclePresent && liveBusPosition !== null;
+
   return (
     <section
-      aria-label={t.liveMapTitle}
+      aria-label={hasBusOnMap ? t.liveMapTitle : t.routeMapTitle}
       className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0d141e] h-full"
     >
       {/* Map Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 bg-[#0c1118] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2 min-w-0">
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-            {!isNightClosure && !isStoppedObstacle && (
+            {hasBusOnMap && !isStoppedObstacle && (
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             )}
             <span
@@ -370,7 +374,9 @@ export function LiveBusMap({
                   ? 'bg-red-500'
                   : isStoppedObstacle
                     ? 'bg-amber-400'
-                    : 'bg-emerald-500'
+                    : hasBusOnMap
+                      ? 'bg-emerald-500'
+                      : 'bg-sky-400'
               }`}
             />
           </span>
@@ -380,8 +386,13 @@ export function LiveBusMap({
               useAdlam ? 'adlam-text' : ''
             }`}
           >
-            {t.liveMapTitle}
+            {hasBusOnMap ? t.liveMapTitle : t.routeMapTitle}
           </h2>
+          {dataSourceMode === 'simulation' && (
+            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 whitespace-nowrap">
+              {t.simulationBadge}
+            </span>
+          )}
           {isLoadingRoadRoute && (
             <span className="text-[10px] font-semibold text-sky-400">...</span>
           )}
@@ -551,15 +562,17 @@ export function LiveBusMap({
       {/* Legend Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#0b1017] px-4 py-2.5 text-[11px] text-slate-300">
         <div className="flex flex-wrap items-center gap-3.5">
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full"
-              style={{ backgroundColor: line.accentColor, color: line.badgeTextColor }}
-            >
-              <Bus className="h-2.5 w-2.5" />
+          {hasBusOnMap && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-flex h-4 w-4 items-center justify-center rounded-full"
+                style={{ backgroundColor: line.accentColor, color: line.badgeTextColor }}
+              >
+                <Bus className="h-2.5 w-2.5" />
+              </span>
+              <span className={useAdlam ? 'adlam-text' : ''}>{t.mapLegendBus}</span>
             </span>
-            <span className={useAdlam ? 'adlam-text' : ''}>{t.mapLegendBus}</span>
-          </span>
+          )}
 
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
@@ -584,8 +597,10 @@ export function LiveBusMap({
 
         {!isNightClosure && (
           <span className="text-slate-400 truncate max-w-full">
-            <span className={useAdlam ? 'adlam-text' : ''}>
-              {t.betweenStopsLabel(liveBusCurrentStopName, liveBusNextStopName)}
+            <span dir={useAdlam ? 'rtl' : 'ltr'} className={useAdlam ? 'adlam-text' : ''}>
+              {hasBusOnMap
+                ? t.betweenStopsLabel(liveBusCurrentStopName, liveBusNextStopName)
+                : t.noBusLiveNotice}
             </span>
           </span>
         )}

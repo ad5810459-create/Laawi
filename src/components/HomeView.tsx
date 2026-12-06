@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ArrowRight, Bus, Languages, Search } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Bus, Clock, Languages, Search } from 'lucide-react';
 import {
   BusLine,
   computeScheduleSnapshot,
@@ -80,13 +80,10 @@ export function HomeView({
               >
                 {t.homeAppTitle}
               </span>
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-65" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
+                <Clock className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                 <span dir={useAdlam ? 'rtl' : 'ltr'} className={useAdlam ? 'adlam-text' : ''}>
-                  {t.liveBadge}
+                  {t.theoreticalBadge}
                 </span>
                 <span className="text-slate-500" aria-hidden="true">·</span>
                 <span className={useAdlam ? 'adlam-num text-slate-200' : 'tabular-clock text-slate-200'}>
@@ -279,7 +276,16 @@ export function HomeView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {lines.map((item, idx) => {
                 const dir0 = item.directions[0];
-                const snap = computeScheduleSnapshot(now, dir0, 0, dir0.stops.length - 1, 0);
+                const snap = computeScheduleSnapshot(
+                  now,
+                  dir0,
+                  0,
+                  dir0.stops.length - 1,
+                  0,
+                  false,
+                  undefined,
+                  item.number,
+                );
                 return (
                   <button
                     key={item.number}
@@ -298,14 +304,17 @@ export function HomeView({
                       </div>
                       <span
                         dir={useAdlam ? 'rtl' : 'ltr'}
-                        className={`text-xs font-bold text-emerald-400 ${
-                          useAdlam ? 'adlam-text' : ''
-                        }`}
+                        className={`text-xs font-bold ${
+                          snap.isNightClosure ? 'text-amber-300' : 'text-sky-300'
+                        } ${useAdlam ? 'adlam-text' : ''}`}
                       >
                         {snap.isNightClosure ? (
-                          <span className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
-                            {formatClockTime(snap.nextTerminusDeparture, useAdlam)}
-                          </span>
+                          <>
+                            <span className={useAdlam ? 'adlam-text' : ''}>{t.firstDepartureSub}</span>{' '}
+                            <span className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
+                              {formatClockTime(snap.passageAtDeparture, useAdlam)}
+                            </span>
+                          </>
                         ) : (
                           <>
                             {t.inPrefix}{' '}
@@ -322,13 +331,24 @@ export function HomeView({
                       <div className="text-sm font-extrabold text-white group-hover:text-sky-300 transition-colors leading-snug">
                         {dir0.origin} ⇄ {dir0.headsign}
                       </div>
-                      <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
                         <span>{item.city} · {item.operator}</span>
                         <span aria-hidden="true">·</span>
                         <span className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
                           {formatScriptDigits(dir0.stops.length, useAdlam)}
                         </span>
                         <span className={useAdlam ? 'adlam-text' : ''}>{t.stopsLabelShort}</span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-300">
+                        <span className={useAdlam ? 'adlam-text' : ''}>{t.firstBusLabel} :</span>
+                        <span className={`text-white ${useAdlam ? 'adlam-num' : 'tabular-clock'}`}>
+                          {formatClockTime(snap.firstBusAtTerminus, useAdlam)}
+                        </span>
+                        <span className="text-slate-600" aria-hidden="true">·</span>
+                        <span className={useAdlam ? 'adlam-text' : ''}>{t.lastBusLabel} :</span>
+                        <span className={`text-white ${useAdlam ? 'adlam-num' : 'tabular-clock'}`}>
+                          {formatClockTime(snap.lastBusAtTerminus, useAdlam)}
+                        </span>
                       </div>
                     </div>
                   </button>

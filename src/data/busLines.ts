@@ -295,12 +295,6 @@ export function formatScriptDigits(value: string | number, useAdlam: boolean): s
   return str.replace(/[0-9]/g, (d) => ADLAM_DIGITS[Number(d)]);
 }
 
-export function formatClockTime(dateObj: Date, useAdlam: boolean): string {
-  const hh = String(dateObj.getHours()).padStart(2, '0');
-  const mm = String(dateObj.getMinutes()).padStart(2, '0');
-  return formatScriptDigits(`${hh}:${mm}`, useAdlam);
-}
-
 export function formatCountdownClock(totalSeconds: number, useAdlam: boolean): string {
   const clamped = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(clamped / 3600);
@@ -531,6 +525,564 @@ export function findBestLineAndTrip(
   };
 }
 
+export const IDFM_LINE_CODES: Record<string, string> = {
+  '322': 'C01286',
+  '76': 'C01111',
+  '122': 'C01151',
+  '124': 'C01153',
+  '127': 'C01156',
+  '129': 'C01158',
+};
+
+type ServiceDayType = 'weekday' | 'friday' | 'saturday' | 'sunday';
+
+interface HeadwayBand {
+  untilMin: number;
+  headwayMin: number;
+}
+
+interface DayScheduleProfile {
+  firstBusMin: number;
+  lastBusMin: number;
+  bands: HeadwayBand[];
+}
+
+type LineScheduleTable = Record<ServiceDayType, DayScheduleProfile>;
+
+const LINE_SCHEDULES: Record<string, LineScheduleTable> = {
+  '322': {
+    weekday: {
+      firstBusMin: 5 * 60 + 30, // 05:30
+      lastBusMin: 24 * 60 + 33, // 00:33
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 8 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 8 },
+        { untilMin: 22 * 60, headwayMin: 18 },
+        { untilMin: 26 * 60, headwayMin: 28 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 25 * 60 + 33, // 01:33
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 8 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 8 },
+        { untilMin: 22 * 60, headwayMin: 18 },
+        { untilMin: 26 * 60, headwayMin: 28 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 5 * 60 + 45,
+      lastBusMin: 25 * 60 + 33, // 01:33
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 18 },
+        { untilMin: 20 * 60, headwayMin: 15 },
+        { untilMin: 22 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 25 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 6 * 60 + 45, // 06:45
+      lastBusMin: 24 * 60 + 33, // 00:33
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 28 },
+        { untilMin: 20 * 60, headwayMin: 22 },
+        { untilMin: 26 * 60, headwayMin: 32 },
+      ],
+    },
+  },
+  '76': {
+    weekday: {
+      firstBusMin: 5 * 60 + 35,
+      lastBusMin: 24 * 60 + 35,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 7 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 8 },
+        { untilMin: 22 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 35,
+      lastBusMin: 25 * 60 + 15,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 7 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 8 },
+        { untilMin: 22 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 5 * 60 + 45,
+      lastBusMin: 25 * 60 + 15,
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 16 },
+        { untilMin: 20 * 60, headwayMin: 12 },
+        { untilMin: 26 * 60, headwayMin: 22 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 6 * 60 + 45,
+      lastBusMin: 24 * 60 + 30,
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 24 },
+        { untilMin: 20 * 60, headwayMin: 18 },
+        { untilMin: 26 * 60, headwayMin: 25 },
+      ],
+    },
+  },
+  '122': {
+    weekday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 24 * 60 + 35,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 8 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 9 },
+        { untilMin: 22 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 25 * 60 + 35,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 12 },
+        { untilMin: 9 * 60 + 30, headwayMin: 8 },
+        { untilMin: 16 * 60 + 30, headwayMin: 12 },
+        { untilMin: 20 * 60, headwayMin: 9 },
+        { untilMin: 22 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 5 * 60 + 45,
+      lastBusMin: 25 * 60 + 35,
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 18 },
+        { untilMin: 20 * 60, headwayMin: 14 },
+        { untilMin: 26 * 60, headwayMin: 25 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 7 * 60,
+      lastBusMin: 24 * 60 + 30,
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 28 },
+        { untilMin: 20 * 60, headwayMin: 22 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+  },
+  '124': {
+    weekday: {
+      firstBusMin: 5 * 60 + 35,
+      lastBusMin: 24 * 60 + 20,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 16 },
+        { untilMin: 9 * 60 + 30, headwayMin: 12 },
+        { untilMin: 16 * 60 + 30, headwayMin: 16 },
+        { untilMin: 20 * 60, headwayMin: 12 },
+        { untilMin: 22 * 60, headwayMin: 25 },
+        { untilMin: 26 * 60, headwayMin: 35 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 35,
+      lastBusMin: 25 * 60 + 7,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 16 },
+        { untilMin: 9 * 60 + 30, headwayMin: 12 },
+        { untilMin: 16 * 60 + 30, headwayMin: 16 },
+        { untilMin: 20 * 60, headwayMin: 12 },
+        { untilMin: 22 * 60, headwayMin: 25 },
+        { untilMin: 26 * 60, headwayMin: 35 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 5 * 60 + 40,
+      lastBusMin: 25 * 60 + 7,
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 24 },
+        { untilMin: 20 * 60, headwayMin: 20 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 7 * 60,
+      lastBusMin: 24 * 60,
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 32 },
+        { untilMin: 20 * 60, headwayMin: 26 },
+        { untilMin: 26 * 60, headwayMin: 35 },
+      ],
+    },
+  },
+  '127': {
+    weekday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 24 * 60 + 35,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 15 },
+        { untilMin: 9 * 60 + 30, headwayMin: 10 },
+        { untilMin: 16 * 60 + 30, headwayMin: 15 },
+        { untilMin: 20 * 60, headwayMin: 10 },
+        { untilMin: 22 * 60, headwayMin: 24 },
+        { untilMin: 26 * 60, headwayMin: 35 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 25 * 60 + 55,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 15 },
+        { untilMin: 9 * 60 + 30, headwayMin: 10 },
+        { untilMin: 16 * 60 + 30, headwayMin: 15 },
+        { untilMin: 20 * 60, headwayMin: 10 },
+        { untilMin: 22 * 60, headwayMin: 24 },
+        { untilMin: 26 * 60, headwayMin: 35 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 5 * 60 + 30,
+      lastBusMin: 25 * 60 + 55,
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 22 },
+        { untilMin: 20 * 60, headwayMin: 18 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 7 * 60,
+      lastBusMin: 24 * 60 + 35,
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 32 },
+        { untilMin: 20 * 60, headwayMin: 24 },
+        { untilMin: 26 * 60, headwayMin: 38 },
+      ],
+    },
+  },
+  '129': {
+    weekday: {
+      firstBusMin: 5 * 60 + 45,
+      lastBusMin: 24 * 60 + 30,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 15 },
+        { untilMin: 9 * 60 + 30, headwayMin: 10 },
+        { untilMin: 16 * 60 + 30, headwayMin: 15 },
+        { untilMin: 20 * 60, headwayMin: 11 },
+        { untilMin: 22 * 60, headwayMin: 22 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    friday: {
+      firstBusMin: 5 * 60 + 45,
+      lastBusMin: 25 * 60 + 30,
+      bands: [
+        { untilMin: 7 * 60, headwayMin: 15 },
+        { untilMin: 9 * 60 + 30, headwayMin: 10 },
+        { untilMin: 16 * 60 + 30, headwayMin: 15 },
+        { untilMin: 20 * 60, headwayMin: 11 },
+        { untilMin: 22 * 60, headwayMin: 22 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+    saturday: {
+      firstBusMin: 6 * 60,
+      lastBusMin: 25 * 60 + 30,
+      bands: [
+        { untilMin: 9 * 60, headwayMin: 20 },
+        { untilMin: 20 * 60, headwayMin: 16 },
+        { untilMin: 26 * 60, headwayMin: 26 },
+      ],
+    },
+    sunday: {
+      firstBusMin: 7 * 60,
+      lastBusMin: 24 * 60 + 15,
+      bands: [
+        { untilMin: 10 * 60, headwayMin: 28 },
+        { untilMin: 20 * 60, headwayMin: 22 },
+        { untilMin: 26 * 60, headwayMin: 30 },
+      ],
+    },
+  },
+};
+
+const PARIS_PARTS_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Paris',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+const PARIS_CLOCK_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const WEEKDAY_MAP: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+export interface ParisDateParts {
+  weekdayIdx: number;
+  hour: number;
+  minute: number;
+  second: number;
+  minutesFromMidnight: number;
+}
+
+export function getParisDateParts(now: Date): ParisDateParts {
+  const parts = PARIS_PARTS_FORMATTER.formatToParts(now);
+  let weekdayIdx = now.getDay();
+  let hour = now.getHours();
+  let minute = now.getMinutes();
+  let second = now.getSeconds();
+
+  for (const part of parts) {
+    if (part.type === 'weekday' && part.value in WEEKDAY_MAP) {
+      weekdayIdx = WEEKDAY_MAP[part.value];
+    } else if (part.type === 'hour') {
+      const parsed = Number(part.value);
+      hour = parsed === 24 ? 0 : parsed;
+    } else if (part.type === 'minute') {
+      minute = Number(part.value);
+    } else if (part.type === 'second') {
+      second = Number(part.value);
+    }
+  }
+
+  return {
+    weekdayIdx,
+    hour,
+    minute,
+    second,
+    minutesFromMidnight: hour * 60 + minute,
+  };
+}
+
+export function formatClockTime(dateObj: Date, useAdlam: boolean): string {
+  let formatted = PARIS_CLOCK_FORMATTER.format(dateObj);
+  if (formatted.startsWith('24:')) {
+    formatted = `00:${formatted.slice(3)}`;
+  }
+  return formatScriptDigits(formatted, useAdlam);
+}
+
+function getServiceDayType(weekdayIdx: number): ServiceDayType {
+  if (weekdayIdx === 0) return 'sunday';
+  if (weekdayIdx === 5) return 'friday';
+  if (weekdayIdx === 6) return 'saturday';
+  return 'weekday';
+}
+
+function getBandHeadway(profile: DayScheduleProfile, serviceMin: number): number {
+  for (const band of profile.bands) {
+    if (serviceMin < band.untilMin) {
+      return band.headwayMin;
+    }
+  }
+  return profile.bands[profile.bands.length - 1]?.headwayMin ?? 20;
+}
+
+function generateDayTerminusDepartures(profile: DayScheduleProfile): number[] {
+  const departures: number[] = [profile.firstBusMin];
+  let cursor = profile.firstBusMin;
+  let guard = 0;
+
+  while (cursor < profile.lastBusMin && guard < 200) {
+    guard += 1;
+    const headway = getBandHeadway(profile, cursor);
+    const next = cursor + headway;
+    if (next <= profile.lastBusMin) {
+      departures.push(next);
+      cursor = next;
+    } else {
+      if (profile.lastBusMin - cursor >= 4) {
+        departures.push(profile.lastBusMin);
+      }
+      break;
+    }
+  }
+
+  return departures;
+}
+
+interface TheoreticalLookup {
+  isServiceClosed: boolean;
+  headwayMinutes: number;
+  nextTerminusDeparture: Date;
+  upcomingTerminusDepartures: Date[];
+  firstBusAtTerminus: Date;
+  lastBusAtTerminus: Date;
+}
+
+function resolveTheoreticalDepartures(
+  lineNumber: string,
+  now: Date,
+  depOffsetMin: number,
+  delayMinutes: number,
+  forceNightMode: boolean,
+): TheoreticalLookup {
+  const table = LINE_SCHEDULES[lineNumber] ?? LINE_SCHEDULES['322'];
+  const paris = getParisDateParts(now);
+  const roundedMinuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
+
+  const todayType = getServiceDayType(paris.weekdayIdx);
+  const prevType = getServiceDayType((paris.weekdayIdx + 6) % 7);
+  const nextType = getServiceDayType((paris.weekdayIdx + 1) % 7);
+
+  const todayProfile = table[todayType];
+  const prevProfile = table[prevType];
+  const nextProfile = table[nextType];
+
+  const todayList = generateDayTerminusDepartures(todayProfile);
+  const prevList = generateDayTerminusDepartures(prevProfile);
+  const nextList = generateDayTerminusDepartures(nextProfile);
+
+  const effectiveOffset = depOffsetMin + delayMinutes;
+
+  // Case 1: Early morning (00:00 - 03:59) may belong to yesterday's late-night service
+  if (paris.hour < 4) {
+    const serviceMin = paris.minutesFromMidnight + 1440;
+    const remainingFromPrev = prevList.filter((t) => t + effectiveOffset > serviceMin);
+
+    if (!forceNightMode && remainingFromPrev.length > 0) {
+      const headwayMinutes = getBandHeadway(prevProfile, serviceMin);
+      const combinedTerminus = [
+        ...remainingFromPrev,
+        ...todayList.map((t) => t + 1440),
+      ].slice(0, 3);
+
+      return {
+        isServiceClosed: false,
+        headwayMinutes,
+        nextTerminusDeparture: new Date(
+          roundedMinuteMs + (combinedTerminus[0] - serviceMin) * 60_000,
+        ),
+        upcomingTerminusDepartures: combinedTerminus.map(
+          (t) => new Date(roundedMinuteMs + (t - serviceMin) * 60_000),
+        ),
+        firstBusAtTerminus: new Date(
+          roundedMinuteMs + (prevProfile.firstBusMin - serviceMin) * 60_000,
+        ),
+        lastBusAtTerminus: new Date(
+          roundedMinuteMs + (prevProfile.lastBusMin - serviceMin) * 60_000,
+        ),
+      };
+    }
+
+    // Yesterday's service ended (or forced night): next bus is today's first service
+    const upcomingToday = todayList.slice(0, 3);
+    return {
+      isServiceClosed: true,
+      headwayMinutes: getBandHeadway(todayProfile, todayProfile.firstBusMin),
+      nextTerminusDeparture: new Date(
+        roundedMinuteMs + (upcomingToday[0] - paris.minutesFromMidnight) * 60_000,
+      ),
+      upcomingTerminusDepartures: upcomingToday.map(
+        (t) => new Date(roundedMinuteMs + (t - paris.minutesFromMidnight) * 60_000),
+      ),
+      firstBusAtTerminus: new Date(
+        roundedMinuteMs + (todayProfile.firstBusMin - paris.minutesFromMidnight) * 60_000,
+      ),
+      lastBusAtTerminus: new Date(
+        roundedMinuteMs + (todayProfile.lastBusMin - paris.minutesFromMidnight) * 60_000,
+      ),
+    };
+  }
+
+  // Case 2: Daytime / evening (04:00 - 23:59)
+  const serviceMin = paris.minutesFromMidnight;
+
+  // Before first bus of today (e.g. Sunday at 06:10 before 06:45)
+  if (!forceNightMode && serviceMin < todayProfile.firstBusMin) {
+    const upcomingToday = todayList.slice(0, 3);
+    return {
+      isServiceClosed: true,
+      headwayMinutes: getBandHeadway(todayProfile, todayProfile.firstBusMin),
+      nextTerminusDeparture: new Date(
+        roundedMinuteMs + (upcomingToday[0] - serviceMin) * 60_000,
+      ),
+      upcomingTerminusDepartures: upcomingToday.map(
+        (t) => new Date(roundedMinuteMs + (t - serviceMin) * 60_000),
+      ),
+      firstBusAtTerminus: new Date(
+        roundedMinuteMs + (todayProfile.firstBusMin - serviceMin) * 60_000,
+      ),
+      lastBusAtTerminus: new Date(
+        roundedMinuteMs + (todayProfile.lastBusMin - serviceMin) * 60_000,
+      ),
+    };
+  }
+
+  const remainingToday = forceNightMode
+    ? []
+    : todayList.filter((t) => t + effectiveOffset > serviceMin);
+
+  if (remainingToday.length === 0) {
+    // After last bus of today (or forced night): show tomorrow's first buses
+    const upcomingTomorrow = nextList.slice(0, 3);
+    return {
+      isServiceClosed: true,
+      headwayMinutes: getBandHeadway(nextProfile, nextProfile.firstBusMin),
+      nextTerminusDeparture: new Date(
+        roundedMinuteMs + (1440 + upcomingTomorrow[0] - serviceMin) * 60_000,
+      ),
+      upcomingTerminusDepartures: upcomingTomorrow.map(
+        (t) => new Date(roundedMinuteMs + (1440 + t - serviceMin) * 60_000),
+      ),
+      firstBusAtTerminus: new Date(
+        roundedMinuteMs + (1440 + nextProfile.firstBusMin - serviceMin) * 60_000,
+      ),
+      lastBusAtTerminus: new Date(
+        roundedMinuteMs + (1440 + nextProfile.lastBusMin - serviceMin) * 60_000,
+      ),
+    };
+  }
+
+  const combinedTerminus = [
+    ...remainingToday,
+    ...nextList.map((t) => t + 1440),
+  ].slice(0, 3);
+
+  return {
+    isServiceClosed: false,
+    headwayMinutes: getBandHeadway(todayProfile, serviceMin),
+    nextTerminusDeparture: new Date(
+      roundedMinuteMs + (combinedTerminus[0] - serviceMin) * 60_000,
+    ),
+    upcomingTerminusDepartures: combinedTerminus.map(
+      (t) => new Date(roundedMinuteMs + (t - serviceMin) * 60_000),
+    ),
+    firstBusAtTerminus: new Date(
+      roundedMinuteMs + (todayProfile.firstBusMin - serviceMin) * 60_000,
+    ),
+    lastBusAtTerminus: new Date(
+      roundedMinuteMs + (todayProfile.lastBusMin - serviceMin) * 60_000,
+    ),
+  };
+}
+
 export interface UpcomingBusTrip {
   departureTime: Date;
   arrivalTime: Date;
@@ -544,6 +1096,8 @@ export type BusVehicleStatus =
   | 'traffic_jam'
   | 'roadworks';
 
+export type ScheduleDataMode = 'live_ratp' | 'theoretical' | 'simulation';
+
 export interface LiveRoadLegGeometry {
   path: LatLngPoint[];
   cumDistancesMeters: number[];
@@ -551,9 +1105,25 @@ export interface LiveRoadLegGeometry {
   speedSegments?: Array<{ path: LatLngPoint[]; speed: 'NORMAL' | 'SLOW' | 'TRAFFIC_JAM' }>;
 }
 
+export interface RealTimeRatpDeparture {
+  expectedTime: Date;
+  status?: string;
+  destinationName?: string;
+}
+
+export interface RealTimeRatpOverride {
+  departures: RealTimeRatpDeparture[];
+}
+
 export interface ScheduleSnapshot {
+  dataSourceMode: ScheduleDataMode;
+  liveVehiclePresent: boolean;
   isNightClosure: boolean;
   headwayMinutes: number;
+  firstBusAtTerminus: Date;
+  lastBusAtTerminus: Date;
+  firstBusAtDeparture: Date;
+  lastBusAtDeparture: Date;
   nextTerminusDeparture: Date;
   passageAtDeparture: Date;
   waitBeforeArrival: number;
@@ -651,37 +1221,82 @@ export function getInitialBusProgressMin(
   direction: BusDirection,
   departureStopIdx: number,
   delayMinutes: number,
+  lineNumber = '322',
 ): number {
   const stops = direction.stops;
   const safeDepIdx = Math.min(Math.max(0, departureStopIdx), Math.max(0, stops.length - 2));
   const depStop = stops[safeDepIdx];
-  const hour = now.getHours();
-  const min = now.getMinutes();
-  const headwayMinutes = hour >= 7 && hour <= 19 ? 10 : 15;
+  const lookup = resolveTheoreticalDepartures(
+    lineNumber,
+    now,
+    depStop.offsetMin,
+    delayMinutes,
+    false,
+  );
+  const totalRouteMin = Math.max(1, stops[stops.length - 1].offsetMin);
+  let elapsed = (now.getTime() - lookup.nextTerminusDeparture.getTime()) / 60_000 - delayMinutes * 0.35;
+  if (elapsed < 0) {
+    elapsed = Math.min(
+      Math.max(0.5, safeDepIdx > 0 ? stops[safeDepIdx].offsetMin - 2.5 : 1.5),
+      totalRouteMin - 1,
+    );
+  }
+  return Math.max(0, Math.min(totalRouteMin - 0.1, elapsed));
+}
 
-  const baseMinute = new Date(now);
-  baseMinute.setSeconds(0, 0);
-  const minsToNextSlot = headwayMinutes - (min % headwayMinutes);
-  const futureTerminusSlot = addMinutes(baseMinute, minsToNextSlot);
-
-  const depTotalOffsetMs = (depStop.offsetMin + delayMinutes) * 60_000;
-  let candidate = futureTerminusSlot;
-  for (let step = 1; step <= 6; step += 1) {
-    const earlier = addMinutes(futureTerminusSlot, -step * headwayMinutes);
-    if (earlier.getTime() + depTotalOffsetMs > now.getTime()) {
-      candidate = earlier;
-    } else {
+function positionBusAtRouteTime(
+  stops: BusStop[],
+  progressMin: number,
+  roadLegs?: LiveRoadLegGeometry[],
+): {
+  activeBusStopIdx: number;
+  liveBusPosition: LatLngPoint;
+  liveBusCurrentStopName: string;
+  liveBusNextStopName: string;
+  liveBusBearingDeg: number;
+} {
+  let segIdx = 0;
+  for (let i = 0; i < stops.length - 1; i += 1) {
+    if (progressMin >= stops[i].offsetMin && progressMin <= stops[i + 1].offsetMin) {
+      segIdx = i;
       break;
+    }
+    if (progressMin > stops[i + 1].offsetMin) {
+      segIdx = i;
     }
   }
 
-  const totalRouteMin = Math.max(1, stops[stops.length - 1].offsetMin);
-  let elapsed = (now.getTime() - candidate.getTime()) / 60_000 - delayMinutes * 0.35;
-  if (elapsed < 0) {
-    // Bus hasn't departed terminus yet for this slot: place active preceding bus on the route
-    elapsed = Math.min(Math.max(0.5, safeDepIdx > 0 ? stops[safeDepIdx].offsetMin - 2.5 : 1.5), totalRouteMin - 1);
+  const fromStop = stops[segIdx];
+  const toStop = stops[Math.min(segIdx + 1, stops.length - 1)];
+  const segSpanMin = Math.max(0.25, toStop.offsetMin - fromStop.offsetMin);
+  const segFraction = Math.max(0, Math.min(1, (progressMin - fromStop.offsetMin) / segSpanMin));
+
+  const roadLeg = roadLegs?.[segIdx];
+  if (roadLeg && roadLeg.path.length >= 2) {
+    const interp = interpolateAlongRoadPath(
+      roadLeg.path,
+      roadLeg.cumDistancesMeters,
+      roadLeg.totalDistanceMeters,
+      segFraction,
+    );
+    return {
+      activeBusStopIdx: segIdx,
+      liveBusPosition: interp.point,
+      liveBusCurrentStopName: fromStop.name,
+      liveBusNextStopName: toStop.name,
+      liveBusBearingDeg: interp.bearingDeg,
+    };
   }
-  return Math.max(0, Math.min(totalRouteMin - 0.1, elapsed));
+
+  const fromCoord = getStopCoordinate(fromStop.name);
+  const toCoord = getStopCoordinate(toStop.name);
+  return {
+    activeBusStopIdx: segIdx,
+    liveBusPosition: interpolateLatLng(fromCoord, toCoord, segFraction),
+    liveBusCurrentStopName: fromStop.name,
+    liveBusNextStopName: toStop.name,
+    liveBusBearingDeg: computeBearingDeg(fromCoord, toCoord),
+  };
 }
 
 export function computeScheduleSnapshot(
@@ -697,19 +1312,10 @@ export function computeScheduleSnapshot(
     roadLegs?: LiveRoadLegGeometry[];
     trafficSpeedOnSegment?: 'NORMAL' | 'SLOW' | 'TRAFFIC_JAM';
   },
+  lineNumber = '322',
+  realTimeRatpOverride?: RealTimeRatpOverride | null,
 ): ScheduleSnapshot {
-  const hour = now.getHours();
-  const min = now.getMinutes();
   const stops = direction.stops;
-
-  const isNightClosure =
-    forceNightMode ||
-    (hour === 0 && min >= 30) ||
-    (hour >= 1 && hour < 5) ||
-    (hour === 5 && min < 30);
-
-  const headwayMinutes = hour >= 7 && hour <= 19 ? 10 : 15;
-
   const safeDepIdx = Math.min(Math.max(0, departureStopIdx), Math.max(0, stops.length - 2));
   const safeDestIdx = Math.min(
     Math.max(safeDepIdx + 1, destinationStopIdx),
@@ -719,113 +1325,99 @@ export function computeScheduleSnapshot(
   const depStop = stops[safeDepIdx];
   const destStop = stops[safeDestIdx];
 
-  const baseMinute = new Date(now);
-  baseMinute.setSeconds(0, 0);
+  const theoretical = resolveTheoreticalDepartures(
+    lineNumber,
+    now,
+    depStop.offsetMin,
+    delayMinutes,
+    forceNightMode,
+  );
 
-  let nextTerminusDeparture: Date;
-
-  if (isNightClosure) {
-    nextTerminusDeparture = new Date(baseMinute);
-    nextTerminusDeparture.setHours(5, 30, 0, 0);
-    if (hour >= 12) {
-      nextTerminusDeparture.setDate(nextTerminusDeparture.getDate() + 1);
-    }
-  } else {
-    const minsToNextSlot = headwayMinutes - (min % headwayMinutes);
-    const futureTerminusSlot = addMinutes(baseMinute, minsToNextSlot);
-
-    const depTotalOffsetMs = (depStop.offsetMin + delayMinutes) * 60_000;
-    let candidate = futureTerminusSlot;
-    for (let step = 1; step <= 6; step += 1) {
-      const earlier = addMinutes(futureTerminusSlot, -step * headwayMinutes);
-      if (earlier.getTime() + depTotalOffsetMs > now.getTime()) {
-        candidate = earlier;
-      } else {
-        break;
-      }
-    }
-    nextTerminusDeparture = candidate;
-  }
+  const isNightClosure = theoretical.isServiceClosed;
+  const headwayMinutes = theoretical.headwayMinutes;
+  const nextTerminusDeparture = theoretical.nextTerminusDeparture;
 
   const baseTravelMin = destStop.offsetMin - depStop.offsetMin;
   const delayFactor = delayMinutes > 0 ? Math.max(1, Math.round(delayMinutes * 0.4)) : 0;
   const tripDurationMinutes = baseTravelMin + delayFactor;
   const stopsCount = safeDestIdx - safeDepIdx;
 
-  // Determine live bus progress along the route
-  let activeBusStopIdx = 0;
+  // Determine real-time RATP vs Simulation vs Honest Theoretical mode
+  const validLiveDepartures =
+    !forceNightMode && realTimeRatpOverride && realTimeRatpOverride.departures.length > 0
+      ? realTimeRatpOverride.departures
+          .filter((d) => d.expectedTime.getTime() > now.getTime() - 15_000)
+          .sort((a, b) => a.expectedTime.getTime() - b.expectedTime.getTime())
+      : [];
+
+  const dataSourceMode: ScheduleDataMode = statefulOverride
+    ? 'simulation'
+    : validLiveDepartures.length > 0
+      ? 'live_ratp'
+      : 'theoretical';
+
+  let activeBusStopIdx = -1;
   let liveBusPosition: LatLngPoint | null = null;
   let liveBusCurrentStopName = stops[0].name;
   let liveBusNextStopName = stops[Math.min(1, stops.length - 1)].name;
   let liveBusBearingDeg = 0;
   let liveBusStatus: BusVehicleStatus = statefulOverride?.busStatus ?? 'moving';
-  let liveBusSpeedKmh = 22;
+  let liveBusSpeedKmh = 0;
+  let liveVehiclePresent = false;
 
   let waitRemainingSeconds: number;
   let passageAtDeparture: Date;
 
-  if (isNightClosure) {
+  if (dataSourceMode === 'live_ratp' && validLiveDepartures.length > 0) {
+    const nextReal = validLiveDepartures[0];
+    passageAtDeparture = nextReal.expectedTime;
+    const remainingMs = Math.max(0, passageAtDeparture.getTime() - now.getTime());
+    waitRemainingSeconds = Math.ceil(remainingMs / 1_000);
+
+    const remainingMin = waitRemainingSeconds / 60;
+    const estimatedRouteMin = depStop.offsetMin - remainingMin;
+    if (stops.length >= 2 && estimatedRouteMin >= -0.25 && estimatedRouteMin <= stops[stops.length - 1].offsetMin) {
+      const clampedMin = Math.max(0, estimatedRouteMin);
+      const pos = positionBusAtRouteTime(stops, clampedMin, statefulOverride?.roadLegs);
+      activeBusStopIdx = pos.activeBusStopIdx;
+      liveBusPosition = pos.liveBusPosition;
+      liveBusCurrentStopName = pos.liveBusCurrentStopName;
+      liveBusNextStopName = pos.liveBusNextStopName;
+      liveBusBearingDeg = pos.liveBusBearingDeg;
+      liveVehiclePresent = true;
+      liveBusStatus = waitRemainingSeconds <= 35 ? 'stop_dwell' : 'moving';
+      liveBusSpeedKmh = liveBusStatus === 'stop_dwell' ? 0 : 22;
+    }
+  } else if (isNightClosure) {
     passageAtDeparture = addMinutes(nextTerminusDeparture, depStop.offsetMin);
     const remainingMs = Math.max(0, passageAtDeparture.getTime() - now.getTime());
     waitRemainingSeconds = Math.ceil(remainingMs / 1_000);
     liveBusStatus = 'stop_dwell';
     liveBusSpeedKmh = 0;
-  } else if (statefulOverride && stops.length >= 2) {
+    liveVehiclePresent = false;
+  } else if (dataSourceMode === 'simulation' && statefulOverride && stops.length >= 2) {
     const totalRouteMin = Math.max(1, stops[stops.length - 1].offsetMin);
     const progressMin = Math.max(0, Math.min(totalRouteMin - 0.01, statefulOverride.busRouteTimeMin));
 
-    // Remaining time from current bus position to departureStop
     let remainingMinToDep: number;
     if (progressMin <= depStop.offsetMin) {
       remainingMinToDep = depStop.offsetMin - progressMin;
     } else {
-      // Bus just passed departureStop: next bus is headwayMinutes behind
       remainingMinToDep = Math.max(0.2, headwayMinutes - (progressMin - depStop.offsetMin));
     }
 
-    // Account for traffic/stoppage delay multiplier on remaining time
     const effectiveDelaySec = delayMinutes * 60;
     const rawWaitSec = Math.ceil(remainingMinToDep * 60 + effectiveDelaySec * 0.5);
     waitRemainingSeconds = Math.max(0, rawWaitSec);
     passageAtDeparture = new Date(now.getTime() + waitRemainingSeconds * 1_000);
 
-    // Find segment on the route
-    let segIdx = 0;
-    for (let i = 0; i < stops.length - 1; i += 1) {
-      if (progressMin >= stops[i].offsetMin && progressMin <= stops[i + 1].offsetMin) {
-        segIdx = i;
-        break;
-      }
-      if (progressMin > stops[i + 1].offsetMin) {
-        segIdx = i;
-      }
-    }
-
-    const fromStop = stops[segIdx];
-    const toStop = stops[Math.min(segIdx + 1, stops.length - 1)];
-    const segSpanMin = Math.max(0.25, toStop.offsetMin - fromStop.offsetMin);
-    const segFraction = Math.max(0, Math.min(1, (progressMin - fromStop.offsetMin) / segSpanMin));
-
-    const roadLeg = statefulOverride.roadLegs?.[segIdx];
-    if (roadLeg && roadLeg.path.length >= 2) {
-      const interp = interpolateAlongRoadPath(
-        roadLeg.path,
-        roadLeg.cumDistancesMeters,
-        roadLeg.totalDistanceMeters,
-        segFraction,
-      );
-      liveBusPosition = interp.point;
-      liveBusBearingDeg = interp.bearingDeg;
-    } else {
-      const fromCoord = getStopCoordinate(fromStop.name);
-      const toCoord = getStopCoordinate(toStop.name);
-      liveBusPosition = interpolateLatLng(fromCoord, toCoord, segFraction);
-      liveBusBearingDeg = computeBearingDeg(fromCoord, toCoord);
-    }
-
-    activeBusStopIdx = segIdx;
-    liveBusCurrentStopName = fromStop.name;
-    liveBusNextStopName = toStop.name;
+    const pos = positionBusAtRouteTime(stops, progressMin, statefulOverride.roadLegs);
+    activeBusStopIdx = pos.activeBusStopIdx;
+    liveBusPosition = pos.liveBusPosition;
+    liveBusCurrentStopName = pos.liveBusCurrentStopName;
+    liveBusNextStopName = pos.liveBusNextStopName;
+    liveBusBearingDeg = pos.liveBusBearingDeg;
+    liveVehiclePresent = true;
 
     if (
       liveBusStatus === 'red_light' ||
@@ -833,7 +1425,10 @@ export function computeScheduleSnapshot(
       liveBusStatus === 'stop_dwell' ||
       liveBusStatus === 'traffic_jam'
     ) {
-      liveBusSpeedKmh = liveBusStatus === 'traffic_jam' && statefulOverride.trafficSpeedOnSegment === 'SLOW' ? 7 : 0;
+      liveBusSpeedKmh =
+        liveBusStatus === 'traffic_jam' && statefulOverride.trafficSpeedOnSegment === 'SLOW'
+          ? 7
+          : 0;
     } else if (statefulOverride.trafficSpeedOnSegment === 'TRAFFIC_JAM') {
       liveBusSpeedKmh = 4;
     } else if (statefulOverride.trafficSpeedOnSegment === 'SLOW') {
@@ -842,87 +1437,65 @@ export function computeScheduleSnapshot(
       liveBusSpeedKmh = 24;
     }
   } else {
+    // Honest theoretical timetable mode: no fake bus marker, no fake live GPS speed
     passageAtDeparture = addMinutes(nextTerminusDeparture, depStop.offsetMin + delayMinutes);
     const remainingMs = Math.max(0, passageAtDeparture.getTime() - now.getTime());
     waitRemainingSeconds = Math.ceil(remainingMs / 1_000);
-
-    if (stops.length >= 2) {
-      const totalRouteDurationMin = Math.max(1, stops[stops.length - 1].offsetMin + delayMinutes);
-      const delayScale =
-        stops[stops.length - 1].offsetMin > 0
-          ? totalRouteDurationMin / stops[stops.length - 1].offsetMin
-          : 1;
-
-      let elapsedMin = (now.getTime() - nextTerminusDeparture.getTime()) / 60_000;
-      if (elapsedMin < 0) {
-        elapsedMin = ((elapsedMin % headwayMinutes) + headwayMinutes) % headwayMinutes;
-      }
-      const effectiveProgressMin = Math.min(totalRouteDurationMin - 0.01, Math.max(0, elapsedMin));
-
-      let segIdx = 0;
-      for (let i = 0; i < stops.length - 1; i += 1) {
-        const startTimeMin = stops[i].offsetMin * delayScale;
-        const endTimeMin = stops[i + 1].offsetMin * delayScale;
-        if (effectiveProgressMin >= startTimeMin && effectiveProgressMin <= endTimeMin) {
-          segIdx = i;
-          break;
-        }
-        if (effectiveProgressMin > endTimeMin) {
-          segIdx = i;
-        }
-      }
-
-      const fromStop = stops[segIdx];
-      const toStop = stops[Math.min(segIdx + 1, stops.length - 1)];
-      const segStartMin = fromStop.offsetMin * delayScale;
-      const segEndMin = toStop.offsetMin * delayScale;
-      const segSpanMin = Math.max(0.25, segEndMin - segStartMin);
-      const segFraction = Math.max(0, Math.min(1, (effectiveProgressMin - segStartMin) / segSpanMin));
-
-      const fromCoord = getStopCoordinate(fromStop.name);
-      const toCoord = getStopCoordinate(toStop.name);
-
-      activeBusStopIdx = segIdx;
-      liveBusPosition = interpolateLatLng(fromCoord, toCoord, segFraction);
-      liveBusCurrentStopName = fromStop.name;
-      liveBusNextStopName = toStop.name;
-      liveBusBearingDeg = computeBearingDeg(fromCoord, toCoord);
-    }
+    liveVehiclePresent = false;
+    liveBusPosition = null;
+    activeBusStopIdx = -1;
+    liveBusSpeedKmh = 0;
   }
 
   const waitMinutesPart = Math.floor(waitRemainingSeconds / 60);
   const waitSecondsPart = waitRemainingSeconds % 60;
   const waitBeforeArrival = Math.max(0, Math.round(waitRemainingSeconds / 60));
-  const headwaySeconds = headwayMinutes * 60;
+  const headwaySeconds = Math.max(60, headwayMinutes * 60);
   const waitProgressRatio = isNightClosure
     ? 0
     : Math.max(0, Math.min(1, 1 - waitRemainingSeconds / headwaySeconds));
 
   const arrivalAtDestination = addMinutes(passageAtDeparture, tripDurationMinutes);
 
-  const upcomingBuses: UpcomingBusTrip[] = [0, 1, 2].map((slotOffset) => {
-    if (slotOffset === 0 && !isNightClosure) {
+  let upcomingBuses: UpcomingBusTrip[];
+  if (dataSourceMode === 'live_ratp' && validLiveDepartures.length > 0) {
+    upcomingBuses = validLiveDepartures.slice(0, 3).map((dep) => {
+      const wait = Math.max(0, Math.round((dep.expectedTime.getTime() - now.getTime()) / 60_000));
       return {
-        departureTime: passageAtDeparture,
-        arrivalTime: arrivalAtDestination,
-        waitMinutes: waitBeforeArrival,
+        departureTime: dep.expectedTime,
+        arrivalTime: addMinutes(dep.expectedTime, tripDurationMinutes),
+        waitMinutes: wait,
       };
-    }
-    const slotDelay = slotOffset === 0 ? delayMinutes : Math.max(0, delayMinutes - slotOffset * 2);
-    const slotDuration = baseTravelMin + (slotDelay > 0 ? Math.max(1, Math.round(slotDelay * 0.4)) : 0);
-    const depTime = addMinutes(passageAtDeparture, slotOffset * headwayMinutes);
-    const arrTime = addMinutes(depTime, slotDuration);
-    const wait = Math.max(0, Math.round((depTime.getTime() - now.getTime()) / 60_000));
-    return {
-      departureTime: depTime,
-      arrivalTime: arrTime,
-      waitMinutes: wait,
-    };
-  });
+    });
+  } else {
+    upcomingBuses = theoretical.upcomingTerminusDepartures.slice(0, 3).map((termDep, slotOffset) => {
+      if (slotOffset === 0 && !isNightClosure) {
+        return {
+          departureTime: passageAtDeparture,
+          arrivalTime: arrivalAtDestination,
+          waitMinutes: waitBeforeArrival,
+        };
+      }
+      const depTime = addMinutes(termDep, depStop.offsetMin + (isNightClosure ? 0 : delayMinutes));
+      const arrTime = addMinutes(depTime, tripDurationMinutes);
+      const wait = Math.max(0, Math.round((depTime.getTime() - now.getTime()) / 60_000));
+      return {
+        departureTime: depTime,
+        arrivalTime: arrTime,
+        waitMinutes: wait,
+      };
+    });
+  }
 
   return {
+    dataSourceMode,
+    liveVehiclePresent,
     isNightClosure,
     headwayMinutes,
+    firstBusAtTerminus: theoretical.firstBusAtTerminus,
+    lastBusAtTerminus: theoretical.lastBusAtTerminus,
+    firstBusAtDeparture: addMinutes(theoretical.firstBusAtTerminus, depStop.offsetMin),
+    lastBusAtDeparture: addMinutes(theoretical.lastBusAtTerminus, depStop.offsetMin),
     nextTerminusDeparture,
     passageAtDeparture,
     waitBeforeArrival,
@@ -943,3 +1516,4 @@ export function computeScheduleSnapshot(
     upcomingBuses,
   };
 }
+

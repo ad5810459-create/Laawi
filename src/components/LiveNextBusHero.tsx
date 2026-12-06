@@ -36,9 +36,11 @@ interface LiveNextBusHeroProps {
   delayMinutes: number;
   now: Date;
   useAdlam: boolean;
+  isSimulationMode: boolean;
   manualCondition: ManualBusCondition;
   isLiveGoogleTraffic: boolean;
   hasTrafficSlowdown: boolean;
+  onToggleSimulationMode: () => void;
   onChangeCondition: (cond: ManualBusCondition) => void;
   onBackHome: () => void;
   onToggleScript: () => void;
@@ -88,9 +90,11 @@ export function LiveNextBusHero({
   delayMinutes,
   now,
   useAdlam,
+  isSimulationMode,
   manualCondition,
   isLiveGoogleTraffic,
   hasTrafficSlowdown,
+  onToggleSimulationMode,
   onChangeCondition,
   onBackHome,
   onToggleScript,
@@ -98,6 +102,8 @@ export function LiveNextBusHero({
   const t = getStrings(useAdlam);
 
   const {
+    dataSourceMode,
+    liveVehiclePresent,
     isNightClosure,
     nextTerminusDeparture,
     passageAtDeparture,
@@ -116,6 +122,7 @@ export function LiveNextBusHero({
 
   const isImminent = !isNightClosure && waitRemainingSeconds <= 45;
   const statusDisplay = getStatusDisplay(liveBusStatus, t);
+  const isLiveRatp = dataSourceMode === 'live_ratp';
 
   return (
     <section
@@ -142,11 +149,15 @@ export function LiveNextBusHero({
             </span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-65" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
+            {isLiveRatp ? (
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-65" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+            ) : (
+              <Clock className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+            )}
             <span className={`text-sm font-bold text-slate-100 ${useAdlam ? 'adlam-num' : 'tabular-clock'}`}>
               {formatClockTime(now, useAdlam)}
             </span>
@@ -213,30 +224,74 @@ export function LiveNextBusHero({
       <div className="relative my-4 rounded-2xl border border-white/10 bg-[#080d14] px-4 py-5 sm:px-6 sm:py-6 text-center">
         {!isNightClosure && (
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-            <span
-              dir={useAdlam ? 'rtl' : 'ltr'}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-extrabold ${statusDisplay.badgeClass} ${
-                useAdlam ? 'adlam-text' : ''
-              }`}
-            >
-              {liveBusStatus === 'red_light' ? (
-                <OctagonAlert className="h-3.5 w-3.5 shrink-0" />
-              ) : liveBusStatus === 'roadworks' ? (
-                <Construction className="h-3.5 w-3.5 shrink-0" />
-              ) : liveBusStatus === 'traffic_jam' ? (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Bus className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span>{statusDisplay.label}</span>
-            </span>
+            {dataSourceMode === 'theoretical' && (
+              <span
+                dir={useAdlam ? 'rtl' : 'ltr'}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-500/10 px-3 py-1 text-xs font-bold text-sky-200 ${
+                  useAdlam ? 'adlam-text' : ''
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span>{t.theoreticalBadge}</span>
+              </span>
+            )}
 
-            <span className="rounded-lg border border-white/10 bg-[#121925] px-2.5 py-1 text-xs font-bold text-slate-200">
-              <span className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
-                {formatScriptDigits(liveBusSpeedKmh, useAdlam)}
-              </span>{' '}
-              <span className={useAdlam ? 'adlam-text' : ''}>{t.speedUnit}</span>
-            </span>
+            {dataSourceMode === 'live_ratp' && (
+              <>
+                <span
+                  dir={useAdlam ? 'rtl' : 'ltr'}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1 text-xs font-extrabold text-emerald-300 ${
+                    useAdlam ? 'adlam-text' : ''
+                  }`}
+                >
+                  <Bus className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.liveRatpBadge}</span>
+                </span>
+                {liveVehiclePresent && (
+                  <span
+                    dir={useAdlam ? 'rtl' : 'ltr'}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${statusDisplay.badgeClass} ${
+                      useAdlam ? 'adlam-text' : ''
+                    }`}
+                  >
+                    <span>{statusDisplay.label}</span>
+                  </span>
+                )}
+              </>
+            )}
+
+            {dataSourceMode === 'simulation' && (
+              <>
+                <span
+                  dir={useAdlam ? 'rtl' : 'ltr'}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-extrabold ${statusDisplay.badgeClass} ${
+                    useAdlam ? 'adlam-text' : ''
+                  }`}
+                >
+                  {liveBusStatus === 'red_light' ? (
+                    <OctagonAlert className="h-3.5 w-3.5 shrink-0" />
+                  ) : liveBusStatus === 'roadworks' ? (
+                    <Construction className="h-3.5 w-3.5 shrink-0" />
+                  ) : liveBusStatus === 'traffic_jam' ? (
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Bus className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{statusDisplay.label}</span>
+                </span>
+
+                <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200">
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.simulationBadge}</span>
+                </span>
+
+                <span className="rounded-lg border border-white/10 bg-[#121925] px-2.5 py-1 text-xs font-bold text-slate-200">
+                  <span className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
+                    {formatScriptDigits(liveBusSpeedKmh, useAdlam)}
+                  </span>{' '}
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.speedUnit}</span>
+                </span>
+              </>
+            )}
           </div>
         )}
 
@@ -338,16 +393,25 @@ export function LiveNextBusHero({
                 />
               </div>
 
-              <div className="flex items-center justify-center gap-2 text-xs text-slate-300">
-                <Bus className="h-3.5 w-3.5 shrink-0" style={{ color: line.accentColor }} />
-                <span dir={useAdlam ? 'rtl' : 'ltr'} className={useAdlam ? 'adlam-text' : ''}>
-                  {liveBusCurrentStopName === liveBusNextStopName
-                    ? `${t.approachingStopLabel} ${liveBusNextStopName}`
-                    : t.betweenStopsLabel(liveBusCurrentStopName, liveBusNextStopName)}
-                </span>
-              </div>
+              {liveVehiclePresent ? (
+                <div className="flex items-center justify-center gap-2 text-xs text-slate-300">
+                  <Bus className="h-3.5 w-3.5 shrink-0" style={{ color: line.accentColor }} />
+                  <span dir={useAdlam ? 'rtl' : 'ltr'} className={useAdlam ? 'adlam-text' : ''}>
+                    {liveBusCurrentStopName === liveBusNextStopName
+                      ? `${t.approachingStopLabel} ${liveBusNextStopName}`
+                      : t.betweenStopsLabel(liveBusCurrentStopName, liveBusNextStopName)}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                  <span dir={useAdlam ? 'rtl' : 'ltr'} className={useAdlam ? 'adlam-text' : ''}>
+                    {t.theoreticalSubNotice}
+                  </span>
+                </div>
+              )}
 
-              {statusDisplay.isStopped && liveBusStatus !== 'stop_dwell' && (
+              {isSimulationMode && statusDisplay.isStopped && liveBusStatus !== 'stop_dwell' && (
                 <div
                   dir={useAdlam ? 'rtl' : 'ltr'}
                   className={`text-[11px] font-semibold text-amber-300 ${useAdlam ? 'adlam-text' : ''}`}
@@ -360,76 +424,106 @@ export function LiveNextBusHero({
         )}
       </div>
 
-      {/* Live Road / Stoppage Condition Controls */}
+      {/* Explicit Opt-in Simulation Test Controls (Hidden by default) */}
       {!isNightClosure && (
         <div className="relative mb-4 rounded-2xl border border-white/10 bg-[#111824] p-3">
-          <div
-            dir={useAdlam ? 'rtl' : 'ltr'}
-            className={`mb-2 text-[11px] font-bold text-slate-400 ${
-              useAdlam ? 'adlam-text text-right' : ''
-            }`}
-          >
-            {t.conditionControlLabel}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            <button
-              type="button"
-              onClick={() => onChangeCondition('auto')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                manualCondition === 'auto'
-                  ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300'
-                  : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-white/25'
-              }`}
-            >
-              <Play className="h-3.5 w-3.5 shrink-0" />
-              <span className={useAdlam ? 'adlam-text' : ''}>{t.btnFlowNormal}</span>
-            </button>
+          {!isSimulationMode ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                dir={useAdlam ? 'rtl' : 'ltr'}
+                className={`text-[11px] text-slate-400 ${useAdlam ? 'adlam-text' : ''}`}
+              >
+                {dataSourceMode === 'live_ratp' ? t.liveRatpBadge : t.theoreticalBadge}
+              </span>
+              <button
+                type="button"
+                onClick={onToggleSimulationMode}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#17202e] px-3 py-1 text-xs font-bold text-slate-300 transition-colors hover:border-amber-400/50 hover:text-amber-200 cursor-pointer"
+              >
+                <Play className="h-3 w-3 shrink-0 text-amber-400" />
+                <span className={useAdlam ? 'adlam-text' : ''}>{t.enableSimTestButton}</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span
+                  dir={useAdlam ? 'rtl' : 'ltr'}
+                  className={`text-[11px] font-bold text-amber-300 ${
+                    useAdlam ? 'adlam-text text-right' : ''
+                  }`}
+                >
+                  {t.simulationBadge} · {t.conditionControlLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={onToggleSimulationMode}
+                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
+                >
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.disableSimTestButton}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onChangeCondition('auto')}
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    manualCondition === 'auto'
+                      ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300'
+                      : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-white/25'
+                  }`}
+                >
+                  <Play className="h-3.5 w-3.5 shrink-0" />
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.btnFlowNormal}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                onChangeCondition(manualCondition === 'red_light' ? 'auto' : 'red_light')
-              }
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                manualCondition === 'red_light'
-                  ? 'border-red-400/70 bg-red-500/25 text-red-200'
-                  : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-red-400/40'
-              }`}
-            >
-              <OctagonAlert className="h-3.5 w-3.5 shrink-0 text-red-400" />
-              <span className={useAdlam ? 'adlam-text' : ''}>{t.btnRedLight}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeCondition(manualCondition === 'red_light' ? 'auto' : 'red_light')
+                  }
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    manualCondition === 'red_light'
+                      ? 'border-red-400/70 bg-red-500/25 text-red-200'
+                      : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-red-400/40'
+                  }`}
+                >
+                  <OctagonAlert className="h-3.5 w-3.5 shrink-0 text-red-400" />
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.btnRedLight}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                onChangeCondition(manualCondition === 'traffic_jam' ? 'auto' : 'traffic_jam')
-              }
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                manualCondition === 'traffic_jam'
-                  ? 'border-amber-400/70 bg-amber-500/25 text-amber-200'
-                  : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-amber-400/40'
-              }`}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span className={useAdlam ? 'adlam-text' : ''}>{t.btnTrafficJam}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeCondition(manualCondition === 'traffic_jam' ? 'auto' : 'traffic_jam')
+                  }
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    manualCondition === 'traffic_jam'
+                      ? 'border-amber-400/70 bg-amber-500/25 text-amber-200'
+                      : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-amber-400/40'
+                  }`}
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.btnTrafficJam}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                onChangeCondition(manualCondition === 'roadworks' ? 'auto' : 'roadworks')
-              }
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                manualCondition === 'roadworks'
-                  ? 'border-orange-400/70 bg-orange-500/25 text-orange-200'
-                  : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-orange-400/40'
-              }`}
-            >
-              <TrafficCone className="h-3.5 w-3.5 shrink-0 text-orange-400" />
-              <span className={useAdlam ? 'adlam-text' : ''}>{t.btnRoadworks}</span>
-            </button>
-          </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeCondition(manualCondition === 'roadworks' ? 'auto' : 'roadworks')
+                  }
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    manualCondition === 'roadworks'
+                      ? 'border-orange-400/70 bg-orange-500/25 text-orange-200'
+                      : 'border-white/10 bg-[#17202e] text-slate-300 hover:border-orange-400/40'
+                  }`}
+                >
+                  <TrafficCone className="h-3.5 w-3.5 shrink-0 text-orange-400" />
+                  <span className={useAdlam ? 'adlam-text' : ''}>{t.btnRoadworks}</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

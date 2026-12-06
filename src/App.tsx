@@ -21,6 +21,7 @@ import {
   StopCatalogEntry,
 } from './data/busLines';
 import { useBusRoadRoute } from './hooks/useBusRoadRoute';
+import { useRealTimeRatp } from './hooks/useRealTimeRatp';
 
 interface TrackingWorkspaceProps {
   line: BusLine;
@@ -51,6 +52,7 @@ interface TrackingWorkspaceProps {
   onSearchNextBus: () => void;
   onSelectTransferLeg: (lineIndex: number, depName: string, destName: string) => void;
   onCycleSimulation: (onResetManual?: () => void) => void;
+  onResetSimulationAll: () => void;
 }
 
 function findSegmentProgress(
@@ -107,6 +109,7 @@ function TrackingWorkspace({
   onSearchNextBus,
   onSelectTransferLeg,
   onCycleSimulation,
+  onResetSimulationAll,
 }: TrackingWorkspaceProps) {
   const { roadRoute, isLoadingRoadRoute } = useBusRoadRoute(
     line.number,
@@ -114,11 +117,22 @@ function TrackingWorkspace({
     direction,
   );
 
+  // Simulation test mode is OFF by default so we never show a fake moving bus
+  const [isSimulationMode, setIsSimulationMode] = useState(false);
+
+  // Optional real RATP departures via Netlify Function + free IDFM PRIM key
+  const { liveOverride } = useRealTimeRatp(
+    line.number,
+    resolvedDepartureName,
+    direction.headsign,
+    !isSimulationMode,
+  );
+
   const routeKey = `${line.number}-${currentDirIdx}`;
 
   const [manualCondition, setManualCondition] = useState<ManualBusCondition>('auto');
   const [busRouteTimeMin, setBusRouteTimeMin] = useState<number>(() =>
-    getInitialBusProgressMin(new Date(), direction, departureStopIdx, delayMinutes),
+    getInitialBusProgressMin(new Date(), direction, departureStopIdx, delayMinutes, line.number),
   );
   const [autoDwellRemainingSec, setAutoDwellRemainingSec] = useState(0);
   const [extraDelaySec, setExtraDelaySec] = useState(0);
@@ -129,27 +143,30 @@ function TrackingWorkspace({
   const directionRef = useRef(direction);
   const roadRouteRef = useRef(roadRoute);
   const isNightRef = useRef(false);
+  const isSimModeRef = useRef(isSimulationMode);
 
   manualConditionRef.current = manualCondition;
   dwellRef.current = autoDwellRemainingSec;
   directionRef.current = direction;
   roadRouteRef.current = roadRoute;
+  isSimModeRef.current = isSimulationMode;
 
-  // Reset stateful bus position and obstacles when switching line or direction
+  // Reset stateful bus position and simulation when switching line or direction
   useEffect(() => {
     const initialMin = getInitialBusProgressMin(
       new Date(),
       directionRef.current,
       departureStopIdx,
       delayMinutes,
+      line.number,
     );
     setBusRouteTimeMin(initialMin);
+    setIsSimulationMode(false);
     setManualCondition('auto');
     setAutoDwellRemainingSec(0);
     setExtraDelaySec(0);
     dwellRef.current = 0;
 
-    // Pre-mark already-passed stops so the bus doesn't immediately dwell at mount
     let initialPassedIdx = -1;
     directionRef.current.stops.forEach((s, idx) => {
       if (initialMin >= s.offsetMin) {
@@ -160,23 +177,55 @@ function TrackingWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
-  const hour = now.getHours();
-  const minute = now.getMinutes();
-  const isNightClosure =
-    forceNightMode ||
-    (hour === 0 && minute >= 30) ||
-    (hour >= 1 && hour < 5) ||
-    (hour === 5 && minute < 30);
-  isNightRef.current = isNightClosure;
+  // Pre-compute theoretical snapshot to know whether service is currently closed
+  const { segIdx, segFraction } = findSegmentProgress(busRouteTimeMin, direction);
+  const trafficSpeedOnSegment = detectTrafficSpeedOnLeg(roadRoute.legs[segIdx], segFraction);
 
-  // Stateful 1-second kinematics loop: freezes physically at stops, red lights, traffic jams, or roadworks
+  const effectiveBusStatus: BusVehicleStatus =
+    manualCondition !== 'auto'
+      ? manualCondition
+      : autoDwellRemainingSec > 0
+        ? 'stop_dwell'
+        : trafficSpeedOnSegment === 'TRAFFIC_JAM'
+          ? 'traffic_jam'
+          : 'moving';
+
+  const scheduleDelayMinutes =
+    delayMinutes + (isSimulationMode ? roadRoute.liveTrafficDelayMinutes : 0);
+  const totalDelayMinutes = isSimulationMode
+    ? scheduleDelayMinutes + Math.round(extraDelaySec / 60)
+    : delayMinutes;
+
+  const schedule = computeScheduleSnapshot(
+    now,
+    direction,
+    departureStopIdx,
+    destinationStopIdx,
+    scheduleDelayMinutes,
+    forceNightMode,
+    isSimulationMode
+      ? {
+          busRouteTimeMin,
+          busStatus: effectiveBusStatus,
+          roadLegs: roadRoute.legs,
+          trafficSpeedOnSegment,
+        }
+      : undefined,
+    line.number,
+    isSimulationMode ? null : liveOverride,
+  );
+
+  isNightRef.current = schedule.isNightClosure;
+
+  // Stateful 1-second kinematics loop ONLY runs when explicit Simulation Test Mode is turned on
   useEffect(() => {
+    if (!isSimulationMode) return;
+
     const tick = window.setInterval(() => {
-      if (isNightRef.current) return;
+      if (isNightRef.current || !isSimModeRef.current) return;
 
       const activeCond = manualConditionRef.current;
       if (activeCond !== 'auto') {
-        // Physically frozen at exact street position — delay grows live each second
         setExtraDelaySec((d) => d + 1);
         return;
       }
@@ -193,8 +242,11 @@ function TrackingWorkspace({
       const totalRouteMin = Math.max(1, dir.stops[dir.stops.length - 1]?.offsetMin ?? 20);
 
       setBusRouteTimeMin((prevMin) => {
-        const { segIdx, segFraction } = findSegmentProgress(prevMin, dir);
-        const speedLevel = detectTrafficSpeedOnLeg(road.legs[segIdx], segFraction);
+        const currentSeg = findSegmentProgress(prevMin, dir);
+        const speedLevel = detectTrafficSpeedOnLeg(
+          road.legs[currentSeg.segIdx],
+          currentSeg.segFraction,
+        );
 
         let speedMultiplier = 1;
         if (speedLevel === 'TRAFFIC_JAM') {
@@ -207,7 +259,6 @@ function TrackingWorkspace({
 
         const nextMin = prevMin + (1 / 60) * speedMultiplier;
 
-        // Detect crossing an intermediate bus stop for a realistic 4-second boarding dwell
         for (let i = 1; i < dir.stops.length - 1; i += 1) {
           const stopOffset = dir.stops[i].offsetMin;
           if (
@@ -231,50 +282,43 @@ function TrackingWorkspace({
     }, 1_000);
 
     return () => window.clearInterval(tick);
-  }, []);
+  }, [isSimulationMode]);
 
-  const { segIdx, segFraction } = findSegmentProgress(busRouteTimeMin, direction);
-  const trafficSpeedOnSegment = detectTrafficSpeedOnLeg(roadRoute.legs[segIdx], segFraction);
-
-  const effectiveBusStatus: BusVehicleStatus =
-    manualCondition !== 'auto'
-      ? manualCondition
-      : autoDwellRemainingSec > 0
-        ? 'stop_dwell'
-        : trafficSpeedOnSegment === 'TRAFFIC_JAM'
-          ? 'traffic_jam'
-          : 'moving';
-
-  const scheduleDelayMinutes = delayMinutes + roadRoute.liveTrafficDelayMinutes;
-  const totalDelayMinutes = scheduleDelayMinutes + Math.round(extraDelaySec / 60);
-
-  const schedule = computeScheduleSnapshot(
-    now,
-    direction,
-    departureStopIdx,
-    destinationStopIdx,
-    scheduleDelayMinutes,
-    forceNightMode,
-    {
-      busRouteTimeMin,
-      busStatus: effectiveBusStatus,
-      roadLegs: roadRoute.legs,
-      trafficSpeedOnSegment,
-    },
-  );
+  const handleToggleSimulationMode = () => {
+    if (isSimulationMode) {
+      setIsSimulationMode(false);
+      setManualCondition('auto');
+      setAutoDwellRemainingSec(0);
+      setExtraDelaySec(0);
+      onResetSimulationAll();
+    } else {
+      const initialMin = getInitialBusProgressMin(
+        new Date(),
+        direction,
+        departureStopIdx,
+        delayMinutes,
+        line.number,
+      );
+      setBusRouteTimeMin(initialMin);
+      setManualCondition('auto');
+      setAutoDwellRemainingSec(0);
+      setExtraDelaySec(0);
+      setIsSimulationMode(true);
+    }
+  };
 
   const effectiveDelayReason =
-    manualCondition === 'red_light'
-      ? 'Bus arrêté au feu rouge'
-      : manualCondition === 'roadworks'
-        ? 'Travaux sur la chaussée'
-        : manualCondition === 'traffic_jam' || roadRoute.hasTrafficSlowdown
-          ? 'Trafic ralenti détecté sur le trajet'
+    isSimulationMode && manualCondition === 'red_light'
+      ? 'Bus arrêté au feu rouge (test)'
+      : isSimulationMode && manualCondition === 'roadworks'
+        ? 'Travaux sur la chaussée (test)'
+        : isSimulationMode && (manualCondition === 'traffic_jam' || roadRoute.hasTrafficSlowdown)
+          ? 'Trafic ralenti (test)'
           : delayReason;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8 space-y-6">
-      {/* Top Showcase: Giant Live Countdown + Real-Time Street-Following Google Map */}
+      {/* Top Showcase: Countdown + Map */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch lg:gap-6">
         <div className="lg:col-span-6 flex flex-col">
           <LiveNextBusHero
@@ -286,9 +330,11 @@ function TrackingWorkspace({
             delayMinutes={totalDelayMinutes}
             now={now}
             useAdlam={useAdlam}
+            isSimulationMode={isSimulationMode}
             manualCondition={manualCondition}
             isLiveGoogleTraffic={roadRoute.isLiveGoogleTraffic}
             hasTrafficSlowdown={roadRoute.hasTrafficSlowdown}
+            onToggleSimulationMode={handleToggleSimulationMode}
             onChangeCondition={setManualCondition}
             onBackHome={onBackHome}
             onToggleScript={onToggleScript}
@@ -621,6 +667,11 @@ export default function App() {
       onSearchNextBus={handleSearchNextBus}
       onSelectTransferLeg={handleSelectTransferLeg}
       onCycleSimulation={handleCycleSimulation}
+      onResetSimulationAll={() => {
+        setForceNightMode(false);
+        setDelayMinutes(0);
+        setDelayReason('');
+      }}
     />
   );
 

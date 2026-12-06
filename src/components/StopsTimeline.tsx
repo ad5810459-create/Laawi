@@ -115,7 +115,7 @@ export function StopsTimeline({
           const isDeparture = idx === departureStopIdx;
           const isDestination = idx === destinationStopIdx;
           const isInTrip = idx >= departureStopIdx && idx <= destinationStopIdx;
-          const hasLiveBus = !isNightClosure && idx === activeBusStopIdx;
+          const hasLiveBus = !isNightClosure && schedule.liveVehiclePresent && idx === activeBusStopIdx;
 
           const topLineActive = idx > departureStopIdx && idx <= destinationStopIdx;
           const bottomLineActive = idx >= departureStopIdx && idx < destinationStopIdx;

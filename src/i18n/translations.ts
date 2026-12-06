@@ -103,6 +103,18 @@ export interface AppStrings {
   iosInstallSafariTip: string;
   closeButton: string;
   offlineBadgeText: string;
+  theoreticalBadge: string;
+  theoreticalSubNotice: string;
+  liveRatpBadge: string;
+  simulationBadge: string;
+  enableSimTestButton: string;
+  disableSimTestButton: string;
+  noBusLiveNotice: string;
+  noBusAtThisHour: string;
+  theoreticalTitle: string;
+  routeMapTitle: string;
+  firstBusLabel: string;
+  lastBusLabel: string;
 }
 
 export const FRENCH_STRINGS: AppStrings = {
@@ -215,6 +227,20 @@ export const FRENCH_STRINGS: AppStrings = {
     "Astuce : si vous voyez encore la barre AI Studio, ouvrez d'abord l'app en plein écran via le lien Partager (Share).",
   closeButton: 'Fermer',
   offlineBadgeText: 'Mode hors ligne — Horaires en cache affichés',
+  theoreticalBadge: 'Horaires théoriques RATP',
+  theoreticalSubNotice:
+    'Horaires estimés selon le jour et l’heure (sans GPS en direct) · Aucun bus inventé sur la carte',
+  liveRatpBadge: 'Temps réel RATP (IDFM)',
+  simulationBadge: 'Aperçu simulé (test)',
+  enableSimTestButton: 'Aperçu simulé (test)',
+  disableSimTestButton: 'Revenir aux horaires réels',
+  noBusLiveNotice:
+    'Aucun suivi GPS en direct connecté — tracé réel et horaires théoriques affichés',
+  noBusAtThisHour: 'Aucun bus à cette heure — Service fermé',
+  theoreticalTitle: 'Horaires théoriques RATP — Fréquence selon l’heure',
+  routeMapTitle: 'Carte du trajet réel et des arrêts',
+  firstBusLabel: '1er bus',
+  lastBusLabel: 'Dernier bus',
 };
 
 export const ADLAM_STRINGS: AppStrings = {
@@ -326,6 +352,19 @@ export const ADLAM_STRINGS: AppStrings = {
     '𞤅𞤮 𞤲𞤺𞤢𞤤 𞤱𞤮𞤲𞤭 𞤫 𞤲𞤣𞤫𞤪 AI Studio, 𞤵𞤣𞥆𞤭𞤼𞤵 𞤳𞤮 𞤫 Safari 𞤲𞤺𞤢𞤥 𞤩𞤫𞤴𞤣𞤵𞤺𞤮𞤤.',
   closeButton: '𞤓𞤣𞥆𞤵',
   offlineBadgeText: '𞤀𞤤𞤢𞥄 𞤲𞤮𞤺𞤮𞤤 — 𞤘𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫 𞤭𞤲𞤢 𞤸𞤮𞤤𞥆𞤭',
+  theoreticalBadge: '𞤘𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫 RATP',
+  theoreticalSubNotice:
+    '𞤘𞤮𞤤𞥆𞤫 𞤴𞤭𞤴𞤼𞤫𞤼𞤫𞥅𞤯𞤫 𞤳𞤮 𞤲𞤦𞤢𞤤𞤢𞤣𞥆𞤭 𞤲𞤴𞤢𞤤𞤢𞤱𞤥𞤢 𞤫 𞤱𞤢𞤳𞤼𞤵 (𞤢𞤤𞤢𞥄 GPS 𞤶𞤮𞥅𞤲𞤭)',
+  liveRatpBadge: '𞤔𞤮𞥅𞤲𞤭-𞤶𞤮𞥅𞤲𞤭 RATP (IDFM)',
+  simulationBadge: '𞤉𞤼𞤢𞥄𞤣𞤫 𞤳𞤫𞥅𞤳𞤫𞤱𞤢𞤤 (𞤤𞤢𞤣𞥆𞤫)',
+  enableSimTestButton: '𞤖𞤮𞤤𞥆𞤵 𞤴𞤫𞤪𞤵 𞤳𞤫𞥅𞤳𞤫𞤱𞤢𞤤',
+  disableSimTestButton: '𞤈𞤵𞤼𞥆𞤢𞥄𞤣𞤫 𞤫 𞤺𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫',
+  noBusLiveNotice: '𞤖𞤢𞤴 𞤳𞤫𞥅𞤳𞤫𞤱𞤢𞤤 GPS 𞤢𞤤𞤢𞥄 𞤶𞤮𞥅𞤲𞤭 — 𞤤𞤢𞥄𞤱𞤮𞤤 𞤫 𞤺𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫 𞤭𞤲𞤢 𞤸𞤮𞤤𞥆𞤢',
+  noBusAtThisHour: '𞤖𞤢𞤴 𞤳𞤫𞥅𞤳𞤫𞤱𞤢𞤤 𞤢𞤤𞤢𞥄 𞤫 𞤱𞤢𞤳𞤼𞤵 𞤮𞥅 — 𞤘𞤮𞤤𞥆𞤫 𞤥𞤢𞤩𞥆𞤢𞥄𞤥𞤢',
+  theoreticalTitle: '𞤘𞤮𞤤𞥆𞤫 𞤣𞤫𞤧𞤢𞥄𞤯𞤫 RATP',
+  routeMapTitle: '𞤑𞤢𞤪𞤼𞤢𞤤 𞤤𞤢𞥄𞤱𞤮𞤤 𞤫 𞤣𞤢𞤪𞤲𞤣𞤫𞥅𞤶𞤭',
+  firstBusLabel: '𞤀𞤣𞤢𞤲𞤺𞤢𞤤',
+  lastBusLabel: '𞤕𞤢𞤳𞥆𞤭𞤼𞤭𞥅𞤲𞤺𞤢𞤤',
 };
 
 export function getStrings(useAdlam: boolean): AppStrings {

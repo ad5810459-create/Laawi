@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, Languages } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Clock, Languages } from 'lucide-react';
 import { BusDirection, BusLine, formatClockTime, formatScriptDigits } from '../data/busLines';
 import { getStrings } from '../i18n/translations';
 
@@ -50,11 +50,8 @@ export function RouteHeader({
             </span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-400">
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-65" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-sky-300">
+            <Clock className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
             <span className={`tabular-clock text-sm font-bold text-slate-100 ${useAdlam ? 'adlam-num' : ''}`}>
               {formatClockTime(now, useAdlam)}
             </span>

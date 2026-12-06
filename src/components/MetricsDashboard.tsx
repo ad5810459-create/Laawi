@@ -74,8 +74,11 @@ export function MetricsDashboard({
   const t = getStrings(useAdlam);
 
   const {
+    dataSourceMode,
     isNightClosure,
     headwayMinutes,
+    firstBusAtDeparture,
+    lastBusAtDeparture,
     nextTerminusDeparture,
     passageAtDeparture,
     waitBeforeArrival,
@@ -89,7 +92,9 @@ export function MetricsDashboard({
     ? 'border-red-500/35 bg-red-500/10 text-red-200'
     : delayMinutes > 0
       ? 'border-amber-500/40 bg-amber-500/10 text-amber-100'
-      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100';
+      : dataSourceMode === 'live_ratp'
+        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100'
+        : 'border-sky-400/30 bg-sky-500/10 text-sky-100';
 
   const simButtonLabel = forceNightMode
     ? t.resetSimButton
@@ -112,8 +117,10 @@ export function MetricsDashboard({
             <Moon className="h-5 w-5 text-red-400" />
           ) : delayMinutes > 0 ? (
             <AlertTriangle className="h-5 w-5 text-amber-400" />
-          ) : (
+          ) : dataSourceMode === 'live_ratp' ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+          ) : (
+            <Clock className="h-5 w-5 text-sky-400" />
           )}
         </div>
         <div
@@ -122,7 +129,7 @@ export function MetricsDashboard({
         >
           <p className="font-bold text-white">
             {isNightClosure ? (
-              t.nightTitle
+              t.noBusAtThisHour
             ) : delayMinutes > 0 ? (
               <>
                 {t.delayTitlePrefix}{' '}
@@ -131,8 +138,10 @@ export function MetricsDashboard({
                 </span>{' '}
                 {t.minuteUnit}
               </>
-            ) : (
+            ) : dataSourceMode === 'live_ratp' ? (
               t.normalTitle
+            ) : (
+              t.theoreticalTitle
             )}
           </p>
           <p className="mt-1 text-xs sm:text-sm opacity-90">
@@ -171,6 +180,17 @@ export function MetricsDashboard({
                 {t.minuteUnit}).
               </>
             )}
+          </p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-slate-200/90">
+            <span className={useAdlam ? 'adlam-text' : ''}>{t.firstBusLabel} :</span>
+            <strong className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
+              {formatClockTime(firstBusAtDeparture, useAdlam)}
+            </strong>
+            <span className="opacity-50" aria-hidden="true">·</span>
+            <span className={useAdlam ? 'adlam-text' : ''}>{t.lastBusLabel} :</span>
+            <strong className={useAdlam ? 'adlam-num' : 'tabular-clock'}>
+              {formatClockTime(lastBusAtDeparture, useAdlam)}
+            </strong>
           </p>
         </div>
       </div>
