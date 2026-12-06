@@ -120,8 +120,11 @@ function TrackingWorkspace({
   // Simulation test mode is OFF by default so we never show a fake moving bus
   const [isSimulationMode, setIsSimulationMode] = useState(false);
 
-  // Optional real RATP departures via Netlify Function + free IDFM PRIM key
+  const departureStopId = direction.stops[departureStopIdx]?.stopId ?? '';
+
+  // Real-time IDFM PRIM departures via Netlify Function (/.netlify/functions/horaires)
   const { liveOverride } = useRealTimeRatp(
+    departureStopId,
     line.number,
     resolvedDepartureName,
     direction.headsign,
@@ -213,6 +216,7 @@ function TrackingWorkspace({
       : undefined,
     line.number,
     isSimulationMode ? null : liveOverride,
+    roadRoute.legs,
   );
 
   isNightRef.current = schedule.isNightClosure;

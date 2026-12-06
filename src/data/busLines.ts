@@ -2,6 +2,7 @@ export interface BusStop {
   name: string;
   offsetMin: number;
   connections: string[];
+  stopId: string;
 }
 
 export interface BusDirection {
@@ -33,40 +34,40 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Mairie de Montreuil',
         headsign: 'Bobigny - Pablo Picasso',
         stops: [
-          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '76', '102', '115', '121', '124', '127', '129', 'N16', 'N34'] },
-          { name: 'Place François Mitterrand', offsetMin: 1, connections: ['76', '129'] },
-          { name: 'Victor Beausse', offsetMin: 2, connections: ['76'] },
-          { name: 'Berlioz', offsetMin: 3, connections: ['76'] },
-          { name: 'Alexandre Dumas', offsetMin: 6, connections: ['76'] },
-          { name: 'Trois Communes', offsetMin: 8, connections: ['76', '129', '301'] },
-          { name: 'Fort de Noisy', offsetMin: 10, connections: ['301'] },
-          { name: 'Danton', offsetMin: 12, connections: [] },
-          { name: 'Rue du Parc - Vaillant-Couturier', offsetMin: 14, connections: ['245', '301'] },
-          { name: 'Avenue de Bobigny', offsetMin: 16, connections: ['245', '301'] },
-          { name: 'La Folie', offsetMin: 18, connections: ['301'] },
-          { name: 'Jean Jaurès', offsetMin: 20, connections: ['N45'] },
-          { name: 'Karl Marx', offsetMin: 22, connections: ['N45'] },
-          { name: 'Bobigny - Pablo Picasso', offsetMin: 25, connections: ['M 5', 'T 1', 'RER E', '146', '148', '234'] },
+          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '76', '102', '115', '121', '124', '127', '129', 'N16', 'N34'], stopId: 'STIF:StopPoint:Q:26378:' },
+          { name: 'Place François Mitterrand', offsetMin: 1, connections: ['76', '129'], stopId: 'STIF:StopPoint:Q:480041:' },
+          { name: 'Victor Beausse', offsetMin: 2, connections: ['76'], stopId: 'STIF:StopPoint:Q:25216:' },
+          { name: 'Berlioz', offsetMin: 3, connections: ['76'], stopId: 'STIF:StopPoint:Q:26532:' },
+          { name: 'Alexandre Dumas', offsetMin: 6, connections: ['76'], stopId: 'STIF:StopPoint:Q:495793:' },
+          { name: 'Trois Communes', offsetMin: 8, connections: ['76', '129', '301'], stopId: 'STIF:StopPoint:Q:27408:' },
+          { name: 'Fort de Noisy', offsetMin: 10, connections: ['301'], stopId: 'STIF:StopPoint:Q:27407:' },
+          { name: 'Danton', offsetMin: 12, connections: [], stopId: 'STIF:StopPoint:Q:26525:' },
+          { name: 'Rue du Parc - Vaillant-Couturier', offsetMin: 14, connections: ['245', '301'], stopId: 'STIF:StopPoint:Q:25959:' },
+          { name: 'Avenue de Bobigny', offsetMin: 16, connections: ['245', '301'], stopId: 'STIF:StopPoint:Q:26511:' },
+          { name: 'La Folie', offsetMin: 18, connections: ['301'], stopId: 'STIF:StopPoint:Q:7952:' },
+          { name: 'Jean Jaurès', offsetMin: 20, connections: ['N45'], stopId: 'STIF:StopPoint:Q:26523:' },
+          { name: 'Karl Marx', offsetMin: 22, connections: ['N45'], stopId: 'STIF:StopPoint:Q:41625:' },
+          { name: 'Bobigny - Pablo Picasso', offsetMin: 25, connections: ['M 5', 'T 1', 'RER E', '146', '148', '234'], stopId: 'STIF:StopPoint:Q:22666:' },
         ],
       },
       {
         origin: 'Bobigny - Pablo Picasso',
         headsign: 'Mairie de Montreuil',
         stops: [
-          { name: 'Bobigny - Pablo Picasso', offsetMin: 0, connections: ['M 5', 'T 1', 'RER E', '146', '148', '234'] },
-          { name: 'Karl Marx', offsetMin: 3, connections: ['N45'] },
-          { name: 'Jean Jaurès', offsetMin: 5, connections: ['N45'] },
-          { name: 'La Folie', offsetMin: 6, connections: ['301'] },
-          { name: 'Avenue de Bobigny', offsetMin: 7, connections: ['245', '301'] },
-          { name: 'Rue du Parc - Vaillant-Couturier', offsetMin: 9, connections: ['245', '301'] },
-          { name: 'Danton', offsetMin: 11, connections: [] },
-          { name: 'Fort de Noisy', offsetMin: 13, connections: ['301'] },
-          { name: 'Trois Communes', offsetMin: 15, connections: ['76', '129', '301'] },
-          { name: 'Alexandre Dumas', offsetMin: 17, connections: ['76'] },
-          { name: 'Berlioz', offsetMin: 20, connections: ['76'] },
-          { name: 'Victor Beausse', offsetMin: 21, connections: ['76'] },
-          { name: 'Place François Mitterrand', offsetMin: 22, connections: ['76', '129'] },
-          { name: 'Mairie de Montreuil', offsetMin: 24, connections: ['M 9', '76', '102', '115', '121', '124', '127', '129', 'N16', 'N34'] },
+          { name: 'Bobigny - Pablo Picasso', offsetMin: 0, connections: ['M 5', 'T 1', 'RER E', '146', '148', '234'], stopId: 'STIF:StopPoint:Q:26442:' },
+          { name: 'Karl Marx', offsetMin: 3, connections: ['N45'], stopId: 'STIF:StopPoint:Q:41625:' },
+          { name: 'Jean Jaurès', offsetMin: 5, connections: ['N45'], stopId: 'STIF:StopPoint:Q:26524:' },
+          { name: 'La Folie', offsetMin: 6, connections: ['301'], stopId: 'STIF:StopPoint:Q:26467:' },
+          { name: 'Avenue de Bobigny', offsetMin: 7, connections: ['245', '301'], stopId: 'STIF:StopPoint:Q:26510:' },
+          { name: 'Rue du Parc - Vaillant-Couturier', offsetMin: 9, connections: ['245', '301'], stopId: 'STIF:StopPoint:Q:22667:' },
+          { name: 'Danton', offsetMin: 11, connections: [], stopId: 'STIF:StopPoint:Q:26526:' },
+          { name: 'Fort de Noisy', offsetMin: 13, connections: ['301'], stopId: 'STIF:StopPoint:Q:27407:' },
+          { name: 'Trois Communes', offsetMin: 15, connections: ['76', '129', '301'], stopId: 'STIF:StopPoint:Q:27408:' },
+          { name: 'Alexandre Dumas', offsetMin: 17, connections: ['76'], stopId: 'STIF:StopPoint:Q:495794:' },
+          { name: 'Berlioz', offsetMin: 20, connections: ['76'], stopId: 'STIF:StopPoint:Q:26531:' },
+          { name: 'Victor Beausse', offsetMin: 21, connections: ['76'], stopId: 'STIF:StopPoint:Q:25217:' },
+          { name: 'Place François Mitterrand', offsetMin: 22, connections: ['76', '129'], stopId: 'STIF:StopPoint:Q:35878:' },
+          { name: 'Mairie de Montreuil', offsetMin: 24, connections: ['M 9', '76', '102', '115', '121', '124', '127', '129', 'N16', 'N34'], stopId: 'STIF:StopPoint:Q:26377:' },
         ],
       },
     ],
@@ -82,30 +83,30 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Mairie de Montreuil',
         headsign: 'Montreuil - Hôpital',
         stops: [
-          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '102', '115', '121', '124', '127', '129', '322', 'N16', 'N34'] },
-          { name: 'Place François Mitterrand', offsetMin: 2, connections: ['129', '322'] },
-          { name: 'Victor Beausse', offsetMin: 3, connections: ['322'] },
-          { name: 'Berlioz', offsetMin: 5, connections: ['322'] },
-          { name: 'Alexandre Dumas', offsetMin: 7, connections: ['322'] },
-          { name: 'Trois Communes', offsetMin: 9, connections: ['129', '301', '322'] },
-          { name: 'Fernand Lamaze', offsetMin: 11, connections: [] },
-          { name: 'Rue de Romainville', offsetMin: 13, connections: ['129'] },
-          { name: 'Montreuil - Hôpital', offsetMin: 15, connections: ['M 11', '102', '129', '301'] },
+          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '102', '115', '121', '124', '127', '129', '322', 'N16', 'N34'], stopId: 'STIF:StopPoint:Q:26328:' },
+          { name: 'Place François Mitterrand', offsetMin: 2, connections: ['129', '322'], stopId: 'STIF:StopPoint:Q:480041:' },
+          { name: 'Victor Beausse', offsetMin: 3, connections: ['322'], stopId: 'STIF:StopPoint:Q:25216:' },
+          { name: 'Berlioz', offsetMin: 5, connections: ['322'], stopId: 'STIF:StopPoint:Q:26532:' },
+          { name: 'Alexandre Dumas', offsetMin: 7, connections: ['322'], stopId: 'STIF:StopPoint:Q:495793:' },
+          { name: 'Trois Communes', offsetMin: 9, connections: ['129', '301', '322'], stopId: 'STIF:StopPoint:Q:491542:' },
+          { name: 'Fernand Lamaze', offsetMin: 11, connections: [], stopId: 'STIF:StopPoint:Q:25152:' },
+          { name: 'Rue de Romainville', offsetMin: 13, connections: ['129'], stopId: 'STIF:StopPoint:Q:25150:' },
+          { name: 'Montreuil - Hôpital', offsetMin: 15, connections: ['M 11', '102', '129', '301'], stopId: 'STIF:StopPoint:Q:491541:' },
         ],
       },
       {
         origin: 'Montreuil - Hôpital',
         headsign: 'Mairie de Montreuil',
         stops: [
-          { name: 'Montreuil - Hôpital', offsetMin: 0, connections: ['M 11', '102', '129', '301'] },
-          { name: 'Rue de Romainville', offsetMin: 2, connections: ['129'] },
-          { name: 'Fernand Lamaze', offsetMin: 4, connections: [] },
-          { name: 'Trois Communes', offsetMin: 6, connections: ['129', '301', '322'] },
-          { name: 'Alexandre Dumas', offsetMin: 8, connections: ['322'] },
-          { name: 'Berlioz', offsetMin: 10, connections: ['322'] },
-          { name: 'Victor Beausse', offsetMin: 11, connections: ['322'] },
-          { name: 'Place François Mitterrand', offsetMin: 13, connections: ['129', '322'] },
-          { name: 'Mairie de Montreuil', offsetMin: 15, connections: ['M 9', '102', '115', '121', '124', '127', '129', '322', 'N16', 'N34'] },
+          { name: 'Montreuil - Hôpital', offsetMin: 0, connections: ['M 11', '102', '129', '301'], stopId: 'STIF:StopPoint:Q:491737:' },
+          { name: 'Rue de Romainville', offsetMin: 2, connections: ['129'], stopId: 'STIF:StopPoint:Q:25150:' },
+          { name: 'Fernand Lamaze', offsetMin: 4, connections: [], stopId: 'STIF:StopPoint:Q:25152:' },
+          { name: 'Trois Communes', offsetMin: 6, connections: ['129', '301', '322'], stopId: 'STIF:StopPoint:Q:491542:' },
+          { name: 'Alexandre Dumas', offsetMin: 8, connections: ['322'], stopId: 'STIF:StopPoint:Q:495794:' },
+          { name: 'Berlioz', offsetMin: 10, connections: ['322'], stopId: 'STIF:StopPoint:Q:26531:' },
+          { name: 'Victor Beausse', offsetMin: 11, connections: ['322'], stopId: 'STIF:StopPoint:Q:25217:' },
+          { name: 'Place François Mitterrand', offsetMin: 13, connections: ['129', '322'], stopId: 'STIF:StopPoint:Q:35878:' },
+          { name: 'Mairie de Montreuil', offsetMin: 15, connections: ['M 9', '102', '115', '121', '124', '127', '129', '322', 'N16', 'N34'], stopId: 'STIF:StopPoint:Q:36950:' },
         ],
       },
     ],
@@ -121,24 +122,24 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Bagnolet - Gallieni',
         headsign: 'Gare de Val de Fontenay',
         stops: [
-          { name: 'Bagnolet - Gallieni', offsetMin: 0, connections: ['M 3', '76', '102', '115', '318'] },
-          { name: 'Porte de Bagnolet', offsetMin: 3, connections: ['M 3', 'T 3b', '76', '102', '115'] },
-          { name: 'Croix de Chavaux', offsetMin: 8, connections: ['M 9', '102', '115', '127'] },
-          { name: 'Robespierre', offsetMin: 11, connections: ['M 9'] },
-          { name: 'Vincennes RER', offsetMin: 15, connections: ['RER A', '115', '118', '124', '215', '318'] },
-          { name: 'Gare de Val de Fontenay', offsetMin: 24, connections: ['RER A', 'RER E', '116', '118', '124', '301'] },
+          { name: 'Bagnolet - Gallieni', offsetMin: 0, connections: ['M 3', '76', '102', '115', '318'], stopId: 'STIF:StopPoint:Q:493357:' },
+          { name: 'Porte de Bagnolet', offsetMin: 3, connections: ['M 3', 'T 3b', '76', '102', '115'], stopId: 'STIF:StopPoint:Q:24859:' },
+          { name: 'Croix de Chavaux', offsetMin: 8, connections: ['M 9', '102', '115', '127'], stopId: 'STIF:StopPoint:Q:18791:' },
+          { name: 'Robespierre', offsetMin: 11, connections: ['M 9'], stopId: 'STIF:StopPoint:Q:491529:' },
+          { name: 'Vincennes RER', offsetMin: 15, connections: ['RER A', '115', '118', '124', '215', '318'], stopId: 'STIF:StopPoint:Q:29460:' },
+          { name: 'Gare de Val de Fontenay', offsetMin: 24, connections: ['RER A', 'RER E', '116', '118', '124', '301'], stopId: 'STIF:StopPoint:Q:22662:' },
         ],
       },
       {
         origin: 'Gare de Val de Fontenay',
         headsign: 'Bagnolet - Gallieni',
         stops: [
-          { name: 'Gare de Val de Fontenay', offsetMin: 0, connections: ['RER A', 'RER E', '116', '118', '124', '301'] },
-          { name: 'Vincennes RER', offsetMin: 9, connections: ['RER A', '115', '118', '124', '215', '318'] },
-          { name: 'Robespierre', offsetMin: 13, connections: ['M 9'] },
-          { name: 'Croix de Chavaux', offsetMin: 16, connections: ['M 9', '102', '115', '127'] },
-          { name: 'Porte de Bagnolet', offsetMin: 21, connections: ['M 3', 'T 3b', '76', '102', '115'] },
-          { name: 'Bagnolet - Gallieni', offsetMin: 24, connections: ['M 3', '76', '102', '115', '318'] },
+          { name: 'Gare de Val de Fontenay', offsetMin: 0, connections: ['RER A', 'RER E', '116', '118', '124', '301'], stopId: 'STIF:StopPoint:Q:22662:' },
+          { name: 'Vincennes RER', offsetMin: 9, connections: ['RER A', '115', '118', '124', '215', '318'], stopId: 'STIF:StopPoint:Q:21695:' },
+          { name: 'Robespierre', offsetMin: 13, connections: ['M 9'], stopId: 'STIF:StopPoint:Q:491529:' },
+          { name: 'Croix de Chavaux', offsetMin: 16, connections: ['M 9', '102', '115', '127'], stopId: 'STIF:StopPoint:Q:25134:' },
+          { name: 'Porte de Bagnolet', offsetMin: 21, connections: ['M 3', 'T 3b', '76', '102', '115'], stopId: 'STIF:StopPoint:Q:24859:' },
+          { name: 'Bagnolet - Gallieni', offsetMin: 24, connections: ['M 3', '76', '102', '115', '318'], stopId: 'STIF:StopPoint:Q:37551:' },
         ],
       },
     ],
@@ -154,22 +155,22 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Montreuil - Boissière - Acacia',
         headsign: 'Château de Vincennes',
         stops: [
-          { name: 'Montreuil - Boissière - Acacia', offsetMin: 0, connections: ['102', '116', '202'] },
-          { name: 'La Noue', offsetMin: 4, connections: [] },
-          { name: 'Mairie de Montreuil', offsetMin: 8, connections: ['M 9', '76', '102', '115', '121', '127', '129', '322'] },
-          { name: 'Bérault', offsetMin: 13, connections: ['M 1', '115', '215', '318'] },
-          { name: 'Château de Vincennes', offsetMin: 16, connections: ['M 1', 'RER A', '56', '112', '115', '118', '121', '215', '318'] },
+          { name: 'Montreuil - Boissière - Acacia', offsetMin: 0, connections: ['102', '116', '202'], stopId: 'STIF:StopPoint:Q:416546:' },
+          { name: 'La Noue', offsetMin: 4, connections: [], stopId: 'STIF:StopPoint:Q:27052:' },
+          { name: 'Mairie de Montreuil', offsetMin: 8, connections: ['M 9', '76', '102', '115', '121', '127', '129', '322'], stopId: 'STIF:StopPoint:Q:36136:' },
+          { name: 'Bérault', offsetMin: 13, connections: ['M 1', '115', '215', '318'], stopId: 'STIF:StopPoint:Q:27881:' },
+          { name: 'Château de Vincennes', offsetMin: 16, connections: ['M 1', 'RER A', '56', '112', '115', '118', '121', '215', '318'], stopId: 'STIF:StopPoint:Q:21174:' },
         ],
       },
       {
         origin: 'Château de Vincennes',
         headsign: 'Montreuil - Boissière - Acacia',
         stops: [
-          { name: 'Château de Vincennes', offsetMin: 0, connections: ['M 1', 'RER A', '56', '112', '115', '118', '121', '215', '318'] },
-          { name: 'Bérault', offsetMin: 3, connections: ['M 1', '115', '215', '318'] },
-          { name: 'Mairie de Montreuil', offsetMin: 8, connections: ['M 9', '76', '102', '115', '121', '127', '129', '322'] },
-          { name: 'La Noue', offsetMin: 12, connections: [] },
-          { name: 'Montreuil - Boissière - Acacia', offsetMin: 16, connections: ['102', '116', '202'] },
+          { name: 'Château de Vincennes', offsetMin: 0, connections: ['M 1', 'RER A', '56', '112', '115', '118', '121', '215', '318'], stopId: 'STIF:StopPoint:Q:22584:' },
+          { name: 'Bérault', offsetMin: 3, connections: ['M 1', '115', '215', '318'], stopId: 'STIF:StopPoint:Q:27881:' },
+          { name: 'Mairie de Montreuil', offsetMin: 8, connections: ['M 9', '76', '102', '115', '121', '127', '129', '322'], stopId: 'STIF:StopPoint:Q:36136:' },
+          { name: 'La Noue', offsetMin: 12, connections: [], stopId: 'STIF:StopPoint:Q:27053:' },
+          { name: 'Montreuil - Boissière - Acacia', offsetMin: 16, connections: ['102', '116', '202'], stopId: 'STIF:StopPoint:Q:491538:' },
         ],
       },
     ],
@@ -185,22 +186,22 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Croix de Chavaux',
         headsign: 'Neuilly-sur-Marne - Place de la Résistance',
         stops: [
-          { name: 'Croix de Chavaux', offsetMin: 0, connections: ['M 9', '102', '115', '122'] },
-          { name: 'Mairie de Montreuil', offsetMin: 3, connections: ['M 9', '76', '102', '115', '121', '124', '129', '322'] },
-          { name: 'Marche de Montreuil', offsetMin: 7, connections: [] },
-          { name: 'Fontenay-sous-Bois RER', offsetMin: 14, connections: ['RER A', '124'] },
-          { name: 'Neuilly-sur-Marne - Place de la Résistance', offsetMin: 28, connections: ['113', '203'] },
+          { name: 'Croix de Chavaux', offsetMin: 0, connections: ['M 9', '102', '115', '122'], stopId: 'STIF:StopPoint:Q:493004:' },
+          { name: 'Mairie de Montreuil', offsetMin: 3, connections: ['M 9', '76', '102', '115', '121', '124', '129', '322'], stopId: 'STIF:StopPoint:Q:27354:' },
+          { name: 'Marche de Montreuil', offsetMin: 7, connections: [], stopId: 'STIF:StopPoint:Q:497687:' },
+          { name: 'Fontenay-sous-Bois RER', offsetMin: 14, connections: ['RER A', '124'], stopId: 'STIF:StopPoint:Q:28747:' },
+          { name: 'Neuilly-sur-Marne - Place de la Résistance', offsetMin: 28, connections: ['113', '203'], stopId: 'STIF:StopPoint:Q:37777:' },
         ],
       },
       {
         origin: 'Neuilly-sur-Marne - Place de la Résistance',
         headsign: 'Croix de Chavaux',
         stops: [
-          { name: 'Neuilly-sur-Marne - Place de la Résistance', offsetMin: 0, connections: ['113', '203'] },
-          { name: 'Fontenay-sous-Bois RER', offsetMin: 14, connections: ['RER A', '124'] },
-          { name: 'Marche de Montreuil', offsetMin: 21, connections: [] },
-          { name: 'Mairie de Montreuil', offsetMin: 25, connections: ['M 9', '76', '102', '115', '121', '124', '129', '322'] },
-          { name: 'Croix de Chavaux', offsetMin: 28, connections: ['M 9', '102', '115', '122'] },
+          { name: 'Neuilly-sur-Marne - Place de la Résistance', offsetMin: 0, connections: ['113', '203'], stopId: 'STIF:StopPoint:Q:36286:' },
+          { name: 'Fontenay-sous-Bois RER', offsetMin: 14, connections: ['RER A', '124'], stopId: 'STIF:StopPoint:Q:28748:' },
+          { name: 'Marche de Montreuil', offsetMin: 21, connections: [], stopId: 'STIF:StopPoint:Q:492215:' },
+          { name: 'Mairie de Montreuil', offsetMin: 25, connections: ['M 9', '76', '102', '115', '121', '124', '129', '322'], stopId: 'STIF:StopPoint:Q:27354:' },
+          { name: 'Croix de Chavaux', offsetMin: 28, connections: ['M 9', '102', '115', '122'], stopId: 'STIF:StopPoint:Q:493005:' },
         ],
       },
     ],
@@ -216,24 +217,24 @@ export const BUS_LINES: BusLine[] = [
         origin: 'Mairie de Montreuil',
         headsign: 'Romainville - Vassou',
         stops: [
-          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '76', '102', '115', '121', '124', '127', '322'] },
-          { name: 'Place François Mitterrand', offsetMin: 1, connections: ['76', '322'] },
-          { name: 'Trois Communes', offsetMin: 4, connections: ['76', '301', '322'] },
-          { name: 'Jean Moulin', offsetMin: 6, connections: ['76'] },
-          { name: 'Aristide Briand', offsetMin: 9, connections: ['102', '121'] },
-          { name: 'Romainville - Vassou', offsetMin: 14, connections: ['105', '318'] },
+          { name: 'Mairie de Montreuil', offsetMin: 0, connections: ['M 9', '76', '102', '115', '121', '124', '127', '322'], stopId: 'STIF:StopPoint:Q:35874:' },
+          { name: 'Place François Mitterrand', offsetMin: 1, connections: ['76', '322'], stopId: 'STIF:StopPoint:Q:491548:' },
+          { name: 'Trois Communes', offsetMin: 4, connections: ['76', '301', '322'], stopId: 'STIF:StopPoint:Q:35879:' },
+          { name: 'Jean Moulin', offsetMin: 6, connections: ['76'], stopId: 'STIF:StopPoint:Q:25139:' },
+          { name: 'Aristide Briand', offsetMin: 9, connections: ['102', '121'], stopId: 'STIF:StopPoint:Q:26439:' },
+          { name: 'Romainville - Vassou', offsetMin: 14, connections: ['105', '318'], stopId: 'STIF:StopPoint:Q:27643:' },
         ],
       },
       {
         origin: 'Romainville - Vassou',
         headsign: 'Mairie de Montreuil',
         stops: [
-          { name: 'Romainville - Vassou', offsetMin: 0, connections: ['105', '318'] },
-          { name: 'Aristide Briand', offsetMin: 5, connections: ['102', '121'] },
-          { name: 'Jean Moulin', offsetMin: 8, connections: ['76'] },
-          { name: 'Trois Communes', offsetMin: 10, connections: ['76', '301', '322'] },
-          { name: 'Place François Mitterrand', offsetMin: 13, connections: ['76', '322'] },
-          { name: 'Mairie de Montreuil', offsetMin: 14, connections: ['M 9', '76', '102', '115', '121', '124', '127', '322'] },
+          { name: 'Romainville - Vassou', offsetMin: 0, connections: ['105', '318'], stopId: 'STIF:StopPoint:Q:39576:' },
+          { name: 'Aristide Briand', offsetMin: 5, connections: ['102', '121'], stopId: 'STIF:StopPoint:Q:26440:' },
+          { name: 'Jean Moulin', offsetMin: 8, connections: ['76'], stopId: 'STIF:StopPoint:Q:25142:' },
+          { name: 'Trois Communes', offsetMin: 10, connections: ['76', '301', '322'], stopId: 'STIF:StopPoint:Q:27408:' },
+          { name: 'Place François Mitterrand', offsetMin: 13, connections: ['76', '322'], stopId: 'STIF:StopPoint:Q:35878:' },
+          { name: 'Mairie de Montreuil', offsetMin: 14, connections: ['M 9', '76', '102', '115', '121', '124', '127', '322'], stopId: 'STIF:StopPoint:Q:35874:' },
         ],
       },
     ],
@@ -1109,6 +1110,8 @@ export interface RealTimeRatpDeparture {
   expectedTime: Date;
   status?: string;
   destinationName?: string;
+  vehicleAtStop?: boolean;
+  vehicleLocation?: LatLngPoint | null;
 }
 
 export interface RealTimeRatpOverride {
@@ -1314,6 +1317,7 @@ export function computeScheduleSnapshot(
   },
   lineNumber = '322',
   realTimeRatpOverride?: RealTimeRatpOverride | null,
+  liveRoadLegs?: LiveRoadLegGeometry[],
 ): ScheduleSnapshot {
   const stops = direction.stops;
   const safeDepIdx = Math.min(Math.max(0, departureStopIdx), Math.max(0, stops.length - 2));
@@ -1376,16 +1380,32 @@ export function computeScheduleSnapshot(
 
     const remainingMin = waitRemainingSeconds / 60;
     const estimatedRouteMin = depStop.offsetMin - remainingMin;
-    if (stops.length >= 2 && estimatedRouteMin >= -0.25 && estimatedRouteMin <= stops[stops.length - 1].offsetMin) {
+    if (nextReal.vehicleLocation) {
+      liveBusPosition = nextReal.vehicleLocation;
+      liveVehiclePresent = true;
+      activeBusStopIdx = safeDepIdx;
+      liveBusCurrentStopName = depStop.name;
+      liveBusNextStopName = depStop.name;
+      liveBusStatus = nextReal.vehicleAtStop || waitRemainingSeconds <= 35 ? 'stop_dwell' : 'moving';
+      liveBusSpeedKmh = liveBusStatus === 'stop_dwell' ? 0 : 22;
+    } else if (
+      stops.length >= 2 &&
+      estimatedRouteMin >= -0.25 &&
+      estimatedRouteMin <= stops[stops.length - 1].offsetMin
+    ) {
       const clampedMin = Math.max(0, estimatedRouteMin);
-      const pos = positionBusAtRouteTime(stops, clampedMin, statefulOverride?.roadLegs);
+      const pos = positionBusAtRouteTime(
+        stops,
+        clampedMin,
+        statefulOverride?.roadLegs ?? liveRoadLegs,
+      );
       activeBusStopIdx = pos.activeBusStopIdx;
       liveBusPosition = pos.liveBusPosition;
       liveBusCurrentStopName = pos.liveBusCurrentStopName;
       liveBusNextStopName = pos.liveBusNextStopName;
       liveBusBearingDeg = pos.liveBusBearingDeg;
       liveVehiclePresent = true;
-      liveBusStatus = waitRemainingSeconds <= 35 ? 'stop_dwell' : 'moving';
+      liveBusStatus = nextReal.vehicleAtStop || waitRemainingSeconds <= 35 ? 'stop_dwell' : 'moving';
       liveBusSpeedKmh = liveBusStatus === 'stop_dwell' ? 0 : 22;
     }
   } else if (isNightClosure) {
